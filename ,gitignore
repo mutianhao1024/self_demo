@@ -1,1 +1,16 @@
-.env
+.idea/venv/
+env/
+Scripts/
+Lib/
+Include/
+pyvenv.cfg
+
+# IDE 配置文件
+.vscode/
+.idea/
+
+
+# 忽略 payment 目录下的 .env 文件
+payment/.env
+
+paypal_payment/.env
