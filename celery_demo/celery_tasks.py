@@ -81,7 +81,7 @@ class User(Base):
 # Celery 任务
 @celery.task
 def export_users_to_json():
-    async_engine = create_async_engine("mysql+asyncmy://root:123456@127.0.0.1:3306/login_related")
+    async_engine = create_async_engine("mysql+asyncmy://root:111111@192.168.16.128:3306/login_related")
     session_factory = async_sessionmaker(bind=async_engine)
 
     async def _async_export():
