@@ -14,3 +14,20 @@ pyvenv.cfg
 payment/.env
 
 paypal_payment/.env
+
+
+# Python 缓存文件
+*.pyc
+*.pyo
+__pycache__/
+
+# 虚拟环境
+venv/
+
+# 日志文件
+logs/
+*.log
+
+
+# Pytest 缓存目录
+.pytest_cache/
