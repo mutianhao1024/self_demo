@@ -31,3 +31,5 @@ logs/
 
 # Pytest 缓存目录
 .pytest_cache/
+
+dist/
