@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['python_gui.py'],
+    ['python_gui_process_detail.py'],
     pathex=[],
     binaries=[],
     datas=[],
@@ -22,7 +22,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='python_gui',
+    name='python_gui_process_detail',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
