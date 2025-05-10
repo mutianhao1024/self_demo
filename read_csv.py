@@ -50,17 +50,35 @@
 
 import pandas as pd
 
+
 def print_unique_details(file_path):
-    # 读取Excel文件
-    df = pd.read_excel(file_path)
+    # 定义列的数据类型
+    dtype_dict = {
+        45: str,
+        55: str,
+        56: str,
+        58: str,
+        60: str
+    }
+    # 读取CSV文件，并指定数据类型
+    df = pd.read_csv(file_path, dtype=dtype_dict)
 
-    # 获取Details列所有不同的数据
-    unique_details = df['Details'].unique()
+    # 打印所有的列名
+    print(df.columns)
+    print(len(df.columns))
 
-    # 打印结果
-    for detail in unique_details:
-        print(detail)
+    # # 获取Details列所有不同的数据
+    # unique_details = df['Record Type'].unique()
+    # unique_currency = df['Payment Currency'].unique()
+    #
+    # # 打印结果
+    # for detail in unique_details:
+    #     print(detail)
+    # print("**********")
+    # for currency in unique_currency:
+    #     print(currency)
+
 
 if __name__ == "__main__":
-    file_path = "24年流水2.xlsx"  # 替换为你的Excel文件路径
+    file_path = "payments_accounting_report_filtered_2024-10-07_2025-05-07_c450f204.csv"  # 替换为你的Excel文件路径
     print_unique_details(file_path)

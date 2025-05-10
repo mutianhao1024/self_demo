@@ -102,5 +102,6 @@ def export_users_to_json():
         # 显式关闭连接池（异步）
         async def _dispose():
             await async_engine.dispose()
+
         loop.run_until_complete(_dispose())  # 确保异步清理完成
         loop.close()

@@ -33,3 +33,5 @@ logs/
 .pytest_cache/
 
 dist/
+
+*.csv
