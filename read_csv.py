@@ -64,21 +64,29 @@ def print_unique_details(file_path):
     df = pd.read_csv(file_path, dtype=dtype_dict)
 
     # 打印所有的列名
-    print(df.columns)
-    print(len(df.columns))
+    # print(df.columns)
+    # print(len(df.columns))
 
-    # # 获取Details列所有不同的数据
-    # unique_details = df['Record Type'].unique()
-    # unique_currency = df['Payment Currency'].unique()
-    #
-    # # 打印结果
+    # 对半切割数据
+    half_index = len(df) // 8
+    df_half = df.iloc[:half_index]
+
+    # 获取Details列所有不同的数据
+    # unique_details = df_half['Record Type'].unique()
+    # unique_currency = df_half['Payment Currency'].unique()
+
+    # 打印结果
     # for detail in unique_details:
     #     print(detail)
     # print("**********")
     # for currency in unique_currency:
     #     print(currency)
 
+    return df_half
+
 
 if __name__ == "__main__":
-    file_path = "payments_accounting_report_filtered_2024-10-07_2025-05-07_c450f204.csv"  # 替换为你的Excel文件路径
-    print_unique_details(file_path)
+    file_path = "half_file.csv"  # 替换为你的Excel文件路径
+    half_df = print_unique_details(file_path)
+    # 如果需要将切割后的数据保存为新的CSV文件
+    half_df.to_csv('half_file1.csv', index=False)
