@@ -96,6 +96,21 @@ shuffled_list = shuffle_list(my_list)
 print("打乱后的列表：", shuffled_list)
 
 
+# 随机打乱列表中的元素，且要求不能使用额外的内存空间 --> 洗牌算法
+def shuffle_list1(lst):
+    # 对于每个元素 i，随机生成一个索引 j（范围是整个列表）
+    for i in range(len(lst)):
+        j = random.randint(0, len(lst) - 1)
+        # 将 lst[i] 和 lst[j] 交换位置
+        lst[i], lst[j] = lst[j], lst[i]
+    return lst
+
+
+my_list = [1, 2, 3, 4, 5]
+shuffled_list1 = shuffle_list1(my_list)
+print("打乱后的列表1：", shuffled_list1)
+
+
 # 查找文本文件中最长的单词
 def find_longest_word(file_path):
     longest_word = ""
@@ -405,7 +420,7 @@ def get_data():
 
 # get_data()
 
-
+# 字符串反转
 def reverse_string1(s):
     reversed_str = ""
     for char in s:
@@ -416,4 +431,62 @@ def reverse_string1(s):
 s = 'abcd'
 print(reverse_string1(s))  # 输出dcba
 
+# 方法二
 print(s[::-1])
+
+
+# 列表中有 1000000 个元素，取值范围是[1000,10000)，设计一个函数找到列表中的重复元素
+# 方法一：
+def find_repeat_element(lst):
+    seen = set()
+    for item in lst:
+        if item in seen:
+            pass  # 元素已经出现，跳过
+        seen.add(item)  # 元素未出现，添加到集合中
+    return seen
+
+
+# 方法二：
+def find_repeat_element1(lst):
+    from collections import Counter
+    counter = Counter(lst)
+    # 取出count大于1的元素
+    # count_list = []
+    # for item, count in counter.items():
+    #     if count > 1:
+    #         count_list.append(item)
+    # return count_list
+    count_list = [item for item, count in counter.items() if count > 1]
+    return count_list
+
+
+# 示例调用
+nums = [1000, 1001, 1002, 1002, 1003, 1004, 1005, 1005, 1005, 1006] * 100000
+print(find_repeat_element(nums))
+print(find_repeat_element1(nums))
+
+# 获取一段时间内，每一天的日期
+from datetime import datetime, timedelta
+
+start_date = "2024-11-05 00:00:00"
+end_date = "2024-12-06 00:00:00"
+
+# 将字符串转换为 datetime 对象
+current = datetime.strptime(start_date, "%Y-%m-%d %H:%M:%S")
+end = datetime.strptime(end_date, "%Y-%m-%d %H:%M:%S")
+
+filled_result = []
+
+while current < end:
+    date_str = current.date().isoformat()
+    filled_result.append({
+        "date": date_str,
+    })
+    current += timedelta(days=1)
+
+# print(filled_result)
+
+# 时间戳转换日期
+start_date = 1632796800000
+start_dt = datetime.fromtimestamp(start_date / 1000)
+print(start_dt)  # 2021-09-28 10:40:00
