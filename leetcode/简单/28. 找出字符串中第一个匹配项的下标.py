@@ -43,6 +43,7 @@ class Solution:
                 return i - m
         return -1
 
+
 if __name__ == '__main__':
     s = Solution()
     print(s.strStr("sabutsad", "sad"))

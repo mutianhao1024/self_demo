@@ -18,7 +18,21 @@ class Solution:
         print(nums[:k])
         return k
 
+    def removeDuplicates2(self, nums: List[int]) -> int:
+        # 创建一个空列表，用于存储不重复的元素
+        new_nums = []
+        # 遍历原始列表
+        for num in nums:
+            # 检查当前元素是否已经存在于新列表中
+            if num not in new_nums:
+                # 如果不存在，则添加到新列表中
+                new_nums.append(num)
+        # 将新列表赋给原始列表
+        nums[:] = new_nums
+        return len(new_nums)
+
 
 if __name__ == '__main__':
     s = Solution()
     print(s.removeDuplicates([0, 0, 1, 1, 1, 2, 2, 3, 3, 4]))
+    print(s.removeDuplicates2([0, 0, 1, 1, 1, 2, 2, 3, 3, 4]))

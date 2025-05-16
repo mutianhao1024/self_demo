@@ -16,6 +16,7 @@ class Solution:
         # 遍历结束后，k 的值就是数组中不等于 val 的元素的数量，返回 k
         return k
 
+
 if __name__ == '__main__':
     s = Solution()
     nums = [0, 1, 2, 2, 3, 0, 4, 2]
