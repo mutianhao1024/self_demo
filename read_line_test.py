@@ -21,7 +21,7 @@
 import string
 from collections import Counter
 
-from numpy.f2py.crackfortran import endifs
+from dns.resolver import NoMetaqueries
 
 
 ######################
@@ -296,4 +296,124 @@ def test_time_decorator():
     print("test_time_decorator")
 
 
-test_time_decorator()
+# test_time_decorator()
+
+
+# 字典提高键值从大到小排序
+prices = {
+    'AAPL': 191.88,
+    'GOOG': 1186.96,
+    'IBM': 149.24,
+    'ORCL': 48.44,
+    'ACN': 166.89,
+    'FB': 208.09,
+    'SYMC': 21.29
+}
+
+# key=lambda x: prices[x] / key=prices.get 都是获取键对应的值
+# reverse=True：降序排列（从大到小）
+sorted_dict = sorted(prices, key=lambda x: prices[x], reverse=True)
+sorted_dict1 = sorted(prices, key=prices.get, reverse=True)
+print(sorted_dict)
+print(sorted_dict1)
+
+
+# 写一个函数，传入一个若干个整数的列表，该列表中某个元素出现的次数超过了50%，返回该元素
+def find_majority_element(nums):
+    # 摩尔投票法
+    # 第一步，寻找候选者
+    candidate = None
+    count = 0
+    for target_num in nums:
+        if count == 0:
+            candidate = target_num
+        if target_num == candidate:
+            count += 1
+        else:
+            count -= 1
+
+    # 第二步：验证候选者
+    if nums.count(candidate) > len(nums) / 2:
+        return candidate
+    else:
+        return None
+
+
+print(find_majority_element([1, 2, 2, 2, 3, 4, 2]))
+
+
+# 写一个函数，传入的参数是一个列表（列表中的元素可能也是一个列表），返回该列表的最大的嵌套深度。例如：列表[1,2,3]的嵌套深度为1，
+# 列表[[1],[2,[3]]]的嵌套深度为3
+def find_list_depth(lst):
+    if not isinstance(lst, list):
+        return 0  # 非列表元素，深度为0
+
+    if not lst:  # 空列表，深度为1
+        return 1
+
+    max_depth = 1  # 列表本身至少深度为1
+    for item in lst:
+        item_depth = find_list_depth(item)
+        if item_depth + 1 > max_depth:
+            max_depth = item_depth + 1
+    return max_depth
+
+
+print(find_list_depth([[1], [2, [3]]]))
+
+"""
+有一个通过网络获取数据的函数（可能会因为网络原因出现异常），写一个装饰器让这个函数再出现指定异常时可以重试指定的次数，并在每次重试之前
+随机延迟一段时间，最长延迟时间可以通过参数进行控制
+"""
+import random
+import time
+
+
+def retry_decorator(max_retries=3, max_delay=1.0, exceptions_to_check=Exception):
+    """
+    装饰器，用于处理函数异常并重试
+    :param max_retries: 最大重试次数
+    :param max_delay: 最大延迟时间
+    :param exceptions_to_check: 默认处理异常为Exception
+    :return:
+    """
+
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            for _ in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions_to_check as e:
+                    delay = random.uniform(0, max_delay)
+                    time.sleep(delay)
+                    print(f"重试中...{e}")
+            raise Exception("重试次数已达上限")
+
+        return wrapper
+
+    return decorator
+
+
+@retry_decorator(max_retries=3, max_delay=1.0)
+def get_data():
+    """
+    模拟获取数据的函数
+    :return:
+    """
+    raise Exception("网络异常")
+
+
+# get_data()
+
+
+def reverse_string1(s):
+    reversed_str = ""
+    for char in s:
+        reversed_str = char + reversed_str
+    return reversed_str
+
+
+s = 'abcd'
+print(reverse_string1(s))  # 输出dcba
+
+print(s[::-1])
