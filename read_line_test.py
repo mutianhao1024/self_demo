@@ -490,3 +490,110 @@ while current < end:
 start_date = 1632796800000
 start_dt = datetime.fromtimestamp(start_date / 1000)
 print(start_dt)  # 2021-09-28 10:40:00
+
+
+def multiply():
+    return [lambda x: i * x for i in range(4)]
+
+
+def multiply1():
+    return [lambda x, i=i: i * x for i in range(4)]
+
+
+print([m(100) for m in multiply()])
+print([m(100) for m in multiply1()])
+
+print({x for x in 'hello world' if x not in 'abcdefg'})
+
+
+class Parent:
+    x = 1
+
+
+class Child1(Parent):
+    pass
+
+
+class Child2(Parent):
+    pass
+
+
+print(Parent.x, Child1.x, Child2.x)  # 1 1 1
+Child1.x = 2
+print(Parent.x, Child1.x, Child2.x)  # 1 2 1
+Parent.x = 3
+print(Parent.x, Child1.x, Child2.x)  # 3 2 3
+
+
+class A:
+    def who(self):
+        print('A', end='')
+
+
+class B(A):
+    def who(self):
+        super(B, self).who()
+        print('B', end='')
+
+
+class C(A):
+    def who(self):
+        super(C, self).who()
+        print('C', end='')
+
+
+class D(B, C):
+    def who(self):
+        super(D, self).who()
+        print('D', end='')
+
+
+item = D()
+item.who()
+
+
+def extend_list(val, items=[]):
+    items.append(val)
+    return items
+
+
+list1 = extend_list(10)
+list2 = extend_list(123, [])
+list3 = extend_list('a')
+print(list1)
+print(list2)
+print(list3)
+
+
+class A:
+    def __init__(self, value):
+        self.__value = value
+
+    @property
+    def value(self):
+        return self.__value
+
+
+obj = A(1)
+obj.__value = 2
+print(obj.value)
+print(obj.__value)
+
+import sys
+
+a, b, c, d = 1, 1, 100000, 100000
+print(a is b, c is d)
+
+
+def foo():
+    e = 100000
+    f = 100000
+    print(e is f, e is d)
+    g = 1
+    print(g is a)
+
+    print(id(a), id(b), id(c), id(d), id(e), id(f), id(g))
+
+
+foo()
+print(sys.version)
