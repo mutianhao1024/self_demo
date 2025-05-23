@@ -20,7 +20,7 @@ def foo():
     print(e is f, e is d)
     g = 1
     print(g is a)
-    print(id(a), id(b), id(c), id(d), id(e), id(f), id(g))
+    # print(id(a), id(b), id(c), id(d), id(e), id(f), id(g))
 
 
 foo()
