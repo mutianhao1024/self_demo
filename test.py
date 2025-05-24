@@ -38,3 +38,22 @@ Python 中整数对象的缓存机制是解释上述现象的关键：
 is操作符返回 True 表示两个变量指向同一个对象，这在小整数情况下总是成立，在大整数情况下取决于解释器优化
 这种缓存机制是 Python 解释器的性能优化策略，虽然方便但也可能带来困惑，建议在需要判断值相等时使用==，只有在明确需要判断对象身份时才使用is。
 """
+
+from datetime import datetime
+from dateutil.relativedelta import relativedelta
+
+now = datetime.now().replace(day=1)
+# now：2025-05-23
+start_date = now - relativedelta(months=11)
+
+# 构造过去12个月的月份字符串
+month_list = [
+    (now - relativedelta(months=i)).strftime("%Y-%m")
+    for i in reversed(range(12))
+]
+
+print(month_list)
+"""
+['2024-06', '2024-07', '2024-08', '2024-09', '2024-10', '2024-11', 
+'2024-12', '2025-01', '2025-02', '2025-03', '2025-04', '2025-05']
+"""
