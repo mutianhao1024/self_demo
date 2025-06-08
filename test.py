@@ -57,3 +57,16 @@ print(month_list)
 ['2024-06', '2024-07', '2024-08', '2024-09', '2024-10', '2024-11', 
 '2024-12', '2025-01', '2025-02', '2025-03', '2025-04', '2025-05']
 """
+
+from typing import Any
+
+# 这个 lambda 表达式定义了一个递归函数，用于将任意深度的嵌套列表展平为一维列表。指定[]作为初始值，确保所有操作都是列表拼接。
+"""
+递归处理：
+如果sub是列表（isinstance(sub, list)为True），递归调用flatten(sub)继续展平。
+如果sub不是列表，将其包装为单元素列表[sub]（确保所有结果都是列表）。
+"""
+flatten = lambda target: sum((flatten(sub) if isinstance(sub, list) else [sub] for sub in target), [])
+
+nested_list: list[Any] = [1, [2, [3, 4], [5]], [6, 7], 8, [[[[[[9, 10], 11]]]]]]
+print(flatten(nested_list))
