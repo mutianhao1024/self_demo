@@ -70,3 +70,12 @@ flatten = lambda target: sum((flatten(sub) if isinstance(sub, list) else [sub] f
 
 nested_list: list[Any] = [1, [2, [3, 4], [5]], [6, 7], 8, [[[[[[9, 10], 11]]]]]]
 print(flatten(nested_list))
+
+# 单行密码生成器
+from typing import Callable
+from string import ascii_letters, digits, punctuation
+from secrets import choice  # 不使用random 确保做成安全的随机选择
+
+pass_gen: Callable[[int], str] = lambda x: ''.join(choice((ascii_letters + digits + punctuation)) for _ in range(x))
+print(pass_gen(6))  # F_wR&T
+print(pass_gen(10))  # A|}SEYz2IS
