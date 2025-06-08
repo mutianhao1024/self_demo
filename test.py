@@ -79,3 +79,13 @@ from secrets import choice  # 不使用random 确保做成安全的随机选择
 pass_gen: Callable[[int], str] = lambda x: ''.join(choice((ascii_letters + digits + punctuation)) for _ in range(x))
 print(pass_gen(6))  # F_wR&T
 print(pass_gen(10))  # A|}SEYz2IS
+
+# 电子邮件提取器
+import re
+
+get_emails: Callable[[str], list[str | None]] = lambda text: re.findall(
+    r'\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Z|a-z]{2,}\b', text)
+
+with open("log.txt", "r") as file:
+    text = file.read()
+print(get_emails(text))  # ['123@qq.com', 'abc@qq.com', 'qaz@gmail.com', 'edc@163.com']
