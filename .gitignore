@@ -39,3 +39,7 @@ dist/
 *.xlsx
 
 build/
+
+*.png
+*.jpg
+*.jpeg
