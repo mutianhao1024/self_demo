@@ -89,3 +89,6 @@ get_emails: Callable[[str], list[str | None]] = lambda text: re.findall(
 with open("log.txt", "r") as file:
     text = file.read()
 print(get_emails(text))  # ['123@qq.com', 'abc@qq.com', 'qaz@gmail.com', 'edc@163.com']
+
+
+print(datetime.now())
