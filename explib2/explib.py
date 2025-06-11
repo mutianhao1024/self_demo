@@ -177,7 +177,6 @@ class Expression:
         adapter_instance = adapter_factory(adapter)
         return adapter_instance.matched(self, data, **variables)
 
-    # 类型注解字符串延迟解析，List[Expression] 试图引用 Expression 本身，但在类体尚未完全定义之前，Python 还没有绑定这个名字。
     def matched_each(self, adapter: AdapterType, data: Any, exprs: 'List[Expression]' = None, **variables: Any) -> Dict[
         str, bool]:
         adapter_instance = adapter_factory(adapter)
@@ -555,5 +554,39 @@ def run_tests():
             print(f"Filter Error: {e}")
 
 
+    expr = Expression("age_filter", "age", "gt", 18, {})
+    python_comp = expr.transform("python", date_ref="2025-01-01")
+    print(python_comp)
+
+    data = {"name": "Alice", "age": 25, "gender": "女"}
+    result = expr.matched("python", data)
+    doc = SimpleUser(**data)
+    es_result = expr.matched("es", doc)
+    print(result)
+    print(es_result)
+
+    # 单表达式
+    result = expr.matched_each("python", data)
+    print(result)
+    # 多表达式
+    exprs = [
+        Expression("age_filter", "age", "gt", 18, {}),
+        Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True})
+    ]
+    all_results = expr.matched_each("python", data, exprs=exprs)
+    print(all_results)
+
+    dataset = [{"name": "Alice", "age": 25}, {"name": "Bob", "age": 17}]
+    filtered = list(expr.filter("python", dataset))
+    docs = [SimpleUser(**d) for d in dataset]
+    es_filtered = list(expr.filter("es", docs))
+
+    print(filtered)
+    print(es_filtered)
+    for user in es_filtered:
+        print(f"Name: {user.name}, Age: {user.age}")
+
 if __name__ == "__main__":
     run_tests()
+
+
