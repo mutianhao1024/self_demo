@@ -1,3 +1,4 @@
+# from __future__ import annotations
 import dataclasses
 import re
 from json import JSONDecodeError
@@ -176,9 +177,20 @@ class Expression:
         adapter_instance = adapter_factory(adapter)
         return adapter_instance.matched(self, data, **variables)
 
-    def matched_each(self, adapter: AdapterType, data: Any, **variables: Any) -> Dict[str, bool]:
+    # 类型注解字符串延迟解析，List[Expression] 试图引用 Expression 本身，但在类体尚未完全定义之前，Python 还没有绑定这个名字。
+    def matched_each(self, adapter: AdapterType, data: Any, exprs: 'List[Expression]' = None, **variables: Any) -> Dict[
+        str, bool]:
         adapter_instance = adapter_factory(adapter)
-        return adapter_instance.matched_each([self], data, **variables)  # 包装为列表
+        exprs = exprs or [self]
+        return adapter_instance.matched_each(exprs, data, **variables)
+
+    def filter(self, adapter: AdapterType, dataset: Any, **variables: Any) -> Iterator[Any]:
+        """
+        用途: 从数据集中过滤满足表达式的数据。
+        作用: 提供统一的数据过滤接口。
+        """
+        adapter_instance = adapter_factory(adapter)
+        return adapter_instance.filter(self, dataset, **variables)
 
     def filter(self, adapter: AdapterType, dataset: Any, **variables: Any) -> Iterator[Any]:
         """
@@ -515,10 +527,17 @@ def run_tests():
     test_data_doc = data_docs[0]
     print(f"Testing data: {test_data_dict}")
     try:
-        python_matches = exprs[0].matched_each("python", test_data_dict)
-        print(f"Python Matched Each: {python_matches}")
-        es_matches = exprs[0].matched_each("es", test_data_doc)
-        print(f"ES Matched Each: {es_matches}")
+        # 单表达式测试
+        for ex in exprs:
+            python_matches = ex.matched_each("python", test_data_dict)
+            print(f"Python Matched Each (single): {python_matches}")
+            es_matches = ex.matched_each("es", test_data_doc)
+            print(f"ES Matched Each (single): {es_matches}")
+        # 多表达式测试
+        python_matches = exprs[0].matched_each("python", test_data_dict, exprs=exprs)
+        print(f"Python Matched Each (all): {python_matches}")
+        es_matches = exprs[0].matched_each("es", test_data_doc, exprs=exprs)
+        print(f"ES Matched Each (all): {es_matches}")
     except Exception as e:
         print(f"Matched Each Error: {e}")
 
@@ -530,6 +549,8 @@ def run_tests():
             print(f"Python Filtered: {[d['name'] for d in python_filtered]}")
             es_filtered = list(expr.filter("es", data_docs))
             print(f"ES Filtered: {[d.name for d in es_filtered]}")
+            print(python_filtered)
+            print(es_filtered)
         except Exception as e:
             print(f"Filter Error: {e}")
 
