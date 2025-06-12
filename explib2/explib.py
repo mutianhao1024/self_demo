@@ -249,19 +249,19 @@ class Adapter(ABC):
             return value
         return value
 
-    def _get_timezone(self, expr: Optional[Expression] = None, **variables: Any) -> timezone:
+    def _get_timezone(self, expr: Optional[Expression] = None, **variables: Any) -> dt.timezone:
         tz_str = None
         if expr is not None and expr.extras:
             tz_str = expr.extras.get("time_zone")
         if tz_str is None:
             tz_str = variables.get("time_zone")
         if tz_str is None:
-            return timezone.utc
+            return dt.timezone.utc
         try:
             hours = int(tz_str.replace(":", "")[:3])
-            return timezone(dt.timedelta(hours=hours))
+            return dt.timezone(dt.timedelta(hours=hours))
         except ValueError:
-            return timezone.utc
+            return dt.timezone.utc
 
     def _normalize_value(self, value: Any) -> Any:
         if isinstance(value, (list, tuple, set)):
@@ -270,7 +270,7 @@ class Adapter(ABC):
             try:
                 dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
                 if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
+                    dt = dt.replace(tzinfo=dt.timezone.utc)
                 return dt
             except ValueError:
                 pass
@@ -313,16 +313,16 @@ class PythonAdapter(Adapter):
         case_insensitive = expr.extras.get("case_insensitive", False) if expr.extras else False
 
         def make_comparator(op: str, val: Any) -> Callable[[Dict[str, Any]], bool]:
-            if isinstance(val, datetime):
+            if isinstance(val, dt.datetime):
                 def dt_comparator(data: Dict[str, Any]) -> bool:
                     x = self._get_nested_value(data, expr.key)
                     x_dt = self._normalize_value(x)
-                    if not isinstance(x_dt, datetime):
+                    if not isinstance(x_dt, dt.datetime):
                         return False
                     if x_dt.tzinfo is None:
-                        x_dt = x_dt.replace(tzinfo=timezone.utc)
+                        x_dt = x_dt.replace(tzinfo=dt.timezone.utc)
                     if val.tzinfo is None:
-                        val_tz = val.replace(tzinfo=timezone.utc)
+                        val_tz = val.replace(tzinfo=dt.timezone.utc)
                     else:
                         val_tz = val
                     if op == "eq":
@@ -405,13 +405,13 @@ class ElasticsearchAdapter(Adapter):
         用途: 将单一表达式转换为 Elasticsearch DSL 字符串。
         """
         value = self._resolve_value(expr.value, expr, **variables)
-        if isinstance(value, datetime):
+        if isinstance(value, dt.datetime):
             value = value.isoformat()
         elif isinstance(value, list):
-            value = [v.isoformat() if isinstance(v, datetime) else v for v in value]
+            value = [v.isoformat() if isinstance(v, dt.datetime) else v for v in value]
 
         query = {}
-        time_zone = self._get_timezone(expr, **variables).utcoffset(datetime.now()).total_seconds() / 3600
+        time_zone = self._get_timezone(expr, **variables).utcoffset(dt.datetime.now()).total_seconds() / 3600
         time_zone_str = f"{'+' if time_zone >= 0 else '-'}{abs(int(time_zone)):02d}:00"
 
         if expr.operator == "eq":
@@ -481,7 +481,6 @@ def adapter_factory(adapter: AdapterType) -> Adapter:
     raise ValueError(f"Unsupported adapter: {adapter}")
 
 
-# 测试脚本
 class SimpleUser(SimpleDocument):
     name = Keyword(required=True)
     email = Keyword(required=True)
@@ -496,97 +495,111 @@ class SimpleUser(SimpleDocument):
         metadata_name = "probi_user-system"
 
 
-def run_tests():
-    data_dicts = [
-        {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"},
-        {"name": "Bob", "email": "bob@example.com", "age": 17, "gender": "男", "city": "上海"},
-        {"name": "Charlie", "email": "charlie@example.com", "age": 30, "gender": "女", "city": "北京"},
-        {"name": "David", "email": "david@example.com", "age": 22, "gender": "男", "city": "广州"}
-    ]
-    data_docs = [SimpleUser(**d) for d in data_dicts]
-    exprs = [
-        Expression("age_filter", "age", "gt", 18, {}),
-        Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True}),
-        Expression("city_filter", "city", "eq", "北京", {})
-    ]
+# def run_tests():
+#     data_dicts = [
+#         {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"},
+#         {"name": "Bob", "email": "bob@example.com", "age": 17, "gender": "男", "city": "上海"},
+#         {"name": "Charlie", "email": "charlie@example.com", "age": 30, "gender": "女", "city": "北京"},
+#         {"name": "David", "email": "david@example.com", "age": 22, "gender": "男", "city": "广州"}
+#     ]
+#     data_docs = [SimpleUser(**d) for d in data_dicts]
+#     exprs = [
+#         Expression("age_filter", "age", "gt", 18, {}),
+#         Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True}),
+#         Expression("city_filter", "city", "eq", "北京", {})
+#     ]
+#
+#     print("=== Testing Requirement 1: Transform Expressions ===\n")
+#     for expr in exprs:
+#         print(f"\nExpression: {expr.name} ({expr.key} {expr.operator} {expr.value})")
+#         try:
+#             python_comp = expr.transform("python")
+#             print(f"Python Comparator: {python_comp}")
+#             es_dsl = expr.transform("es")
+#             print(f"ES DSL: {es_dsl}")
+#         except Exception as e:
+#             print(f"Transform Error: {e}")
+#
+#     print("\n=== Testing Requirement 2: Match Expressions (matched_each) ===\n")
+#     test_data_dict = data_dicts[0]
+#     test_data_doc = data_docs[0]
+#     print(f"Testing data: {test_data_dict}")
+#     try:
+#         # 单表达式测试
+#         for ex in exprs:
+#             python_matches = ex.matched_each("python", test_data_dict)
+#             print(f"Python Matched Each (single): {python_matches}")
+#             es_matches = ex.matched_each("es", test_data_doc)
+#             print(f"ES Matched Each (single): {es_matches}")
+#         # 多表达式测试
+#         python_matches = exprs[0].matched_each("python", test_data_dict, exprs=exprs)
+#         print(f"Python Matched Each (all): {python_matches}")
+#         es_matches = exprs[0].matched_each("es", test_data_doc, exprs=exprs)
+#         print(f"ES Matched Each (all): {es_matches}")
+#     except Exception as e:
+#         print(f"Matched Each Error: {e}")
+#
+#     print("\n=== Testing Requirement 3: Filter Data (filter) ===\n")
+#     for expr in exprs:
+#         print(f"\nFiltering with: {expr.name} ({expr.key} {expr.operator} {expr.value})")
+#         try:
+#             python_filtered = list(expr.filter("python", data_dicts))
+#             print(f"Python Filtered: {[d['name'] for d in python_filtered]}")
+#             es_filtered = list(expr.filter("es", data_docs))
+#             print(f"ES Filtered: {[d.name for d in es_filtered]}")
+#             print(python_filtered)
+#             print(es_filtered)
+#         except Exception as e:
+#             print(f"Filter Error: {e}")
+#
+#
+#     expr = Expression("age_filter", "age", "gt", 18, {})
+#     python_comp = expr.transform("python", date_ref="2025-01-01")
+#     print(python_comp)
+#
+#     data = {"name": "Alice", "age": 25, "gender": "女"}
+#     result = expr.matched("python", data)
+#     doc = SimpleUser(**data)
+#     es_result = expr.matched("es", doc)
+#     print(result)
+#     print(es_result)
+#
+#     # 单表达式
+#     result = expr.matched_each("python", data)
+#     print(result)
+#     # 多表达式
+#     exprs = [
+#         Expression("age_filter", "age", "gt", 18, {}),
+#         Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True})
+#     ]
+#     all_results = expr.matched_each("python", data, exprs=exprs)
+#     print(all_results)
+#
+#     dataset = [{"name": "Alice", "age": 25}, {"name": "Bob", "age": 17}]
+#     filtered = list(expr.filter("python", dataset))
+#     docs = [SimpleUser(**d) for d in dataset]
+#     es_filtered = list(expr.filter("es", docs))
+#
+#     print(filtered)
+#     print(es_filtered)
+#     for user in es_filtered:
+#         print(f"Name: {user.name}, Age: {user.age}")
+#
+# if __name__ == "__main__":
+#     run_tests()
 
-    print("=== Testing Requirement 1: Transform Expressions ===\n")
-    for expr in exprs:
-        print(f"\nExpression: {expr.name} ({expr.key} {expr.operator} {expr.value})")
-        try:
-            python_comp = expr.transform("python")
-            print(f"Python Comparator: {python_comp}")
-            es_dsl = expr.transform("es")
-            print(f"ES DSL: {es_dsl}")
-        except Exception as e:
-            print(f"Transform Error: {e}")
+expr = Expression("age_filter", "age", "gt", 18, {})
+dataset = [{"name": "Alice", "age": 25}, {"name": "Bob", "age": 20}]
+filtered = list(expr.filter("python", dataset))  # 打印[{'name': 'Alice', 'age': 25}]
+docs = [SimpleUser(**d) for d in dataset]  # 打印 [SimpleUser()]
+# es_filtered = list(expr.filter("es", docs))
 
-    print("\n=== Testing Requirement 2: Match Expressions (matched_each) ===\n")
-    test_data_dict = data_dicts[0]
-    test_data_doc = data_docs[0]
-    print(f"Testing data: {test_data_dict}")
-    try:
-        # 单表达式测试
-        for ex in exprs:
-            python_matches = ex.matched_each("python", test_data_dict)
-            print(f"Python Matched Each (single): {python_matches}")
-            es_matches = ex.matched_each("es", test_data_doc)
-            print(f"ES Matched Each (single): {es_matches}")
-        # 多表达式测试
-        python_matches = exprs[0].matched_each("python", test_data_dict, exprs=exprs)
-        print(f"Python Matched Each (all): {python_matches}")
-        es_matches = exprs[0].matched_each("es", test_data_doc, exprs=exprs)
-        print(f"ES Matched Each (all): {es_matches}")
-    except Exception as e:
-        print(f"Matched Each Error: {e}")
+print(filtered)
+# print(es_filtered)
 
-    print("\n=== Testing Requirement 3: Filter Data (filter) ===\n")
-    for expr in exprs:
-        print(f"\nFiltering with: {expr.name} ({expr.key} {expr.operator} {expr.value})")
-        try:
-            python_filtered = list(expr.filter("python", data_dicts))
-            print(f"Python Filtered: {[d['name'] for d in python_filtered]}")
-            es_filtered = list(expr.filter("es", data_docs))
-            print(f"ES Filtered: {[d.name for d in es_filtered]}")
-            print(python_filtered)
-            print(es_filtered)
-        except Exception as e:
-            print(f"Filter Error: {e}")
+for user in expr.filter("es", docs):
+    print(f"Name: {user.name}, Age: {user.age}")  # 获取SimpleUSer字段：Name: Alice, Age: 25
 
 
-    expr = Expression("age_filter", "age", "gt", 18, {})
-    python_comp = expr.transform("python", date_ref="2025-01-01")
-    print(python_comp)
-
-    data = {"name": "Alice", "age": 25, "gender": "女"}
-    result = expr.matched("python", data)
-    doc = SimpleUser(**data)
-    es_result = expr.matched("es", doc)
-    print(result)
-    print(es_result)
-
-    # 单表达式
-    result = expr.matched_each("python", data)
-    print(result)
-    # 多表达式
-    exprs = [
-        Expression("age_filter", "age", "gt", 18, {}),
-        Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True})
-    ]
-    all_results = expr.matched_each("python", data, exprs=exprs)
-    print(all_results)
-
-    dataset = [{"name": "Alice", "age": 25}, {"name": "Bob", "age": 17}]
-    filtered = list(expr.filter("python", dataset))
-    docs = [SimpleUser(**d) for d in dataset]
-    es_filtered = list(expr.filter("es", docs))
-
-    print(filtered)
-    print(es_filtered)
-    for user in es_filtered:
-        print(f"Name: {user.name}, Age: {user.age}")
-
-if __name__ == "__main__":
-    run_tests()
-
-
+es_matched = expr.matched("es", docs[0])
+print(es_matched)
