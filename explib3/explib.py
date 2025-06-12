@@ -24,20 +24,28 @@ class ESDateMathParser:
 
     def parse(self, expr: str, roundup_property: bool = False, timezone: Optional[dt.timezone] = None) -> dt.datetime:
         if expr.startswith("now"):
+            # 使用当前时间，timezone 为 None 时不指定时区（模拟 ES 默认）
             time = dt.datetime.now(timezone if timezone else dt.timezone.utc)
             math_string = expr.removeprefix("now")
             return self._parse_math(math_string, time, roundup_property, timezone)
         try:
-            return dt.datetime.fromisoformat(expr.replace('Z', '+00:00')).astimezone(timezone or dt.timezone.utc)
+            # ISO 格式日期，timezone 为 None 时不指定时区
+            parsed = dt.datetime.fromisoformat(expr.replace('Z', '+00:00'))
+            if timezone:
+                parsed = parsed.astimezone(timezone)
+            return parsed
         except ValueError:
             raise ValueError(f"Invalid date math expression or datetime format: {expr}")
 
     def _parse_math(
             self, math_string: str, time: dt.datetime, roundup_property: bool, timezone: Optional[dt.timezone]
     ) -> dt.datetime:
-        _datetime = time.astimezone(timezone if timezone else dt.timezone.utc)
-        iterchar = iter(math_string)
-        while (char := next(iterchar, None)) is not None:
+        # 当 timezone 为 None 时，保持 time 的时区（或无时区）
+        _datetime = time
+        if timezone:
+            _datetime = time.astimezone(timezone)
+        iter_char = iter(math_string)
+        while (char := next(iter_char, None)) is not None:
             round = False
             sign = 1
             if char == "/":
@@ -48,13 +56,13 @@ class ESDateMathParser:
                 sign = -1
             else:
                 raise ValueError(f"Operator not supported for date math [{math_string}]")
-            if (char := next(iterchar, None)) is None:
+            if (char := next(iter_char, None)) is None:
                 raise ValueError(f"Truncated date math [{math_string}]")
             if not char.isdigit():
                 value = 1
             else:
                 value_chars = [char]
-                while (char := next(iterchar, None)) is not None and char.isdigit():
+                while (char := next(iter_char, None)) is not None and char.isdigit():
                     value_chars.append(char)
                 value = int("".join(value_chars))
             if round and value != 1:
@@ -257,19 +265,19 @@ class Adapter(ABC):
             return value
         return value
 
-    def _get_timezone(self, expr: Optional[Expression] = None, **variables: Any) -> timezone:
+    def _get_timezone(self, expr: Optional[Expression] = None, **variables: Any) -> Optional[timezone]:
         tz_str = None
         if expr is not None and expr.extras:
             tz_str = expr.extras.get("time_zone")
         if tz_str is None:
             tz_str = variables.get("time_zone")
         if tz_str is None:
-            return timezone.utc
+            return None
         try:
             hours = int(tz_str.replace(":", "")[:3])
             return timezone(dt.timedelta(hours=hours))
         except ValueError:
-            return timezone.utc
+            return None
 
     def _normalize_value(self, value: Any) -> Any:
         if isinstance(value, (list, tuple, set)):
@@ -419,8 +427,10 @@ class ElasticsearchAdapter(Adapter):
             value = [v.isoformat() if isinstance(v, datetime) else v for v in value]
 
         query = {}
-        time_zone = self._get_timezone(expr, **variables).utcoffset(datetime.now()).total_seconds() / 3600
-        time_zone_str = f"{'+' if time_zone >= 0 else '-'}{abs(int(time_zone)):02d}:00"
+        time_zone = self._get_timezone(expr, **variables)
+        time_zone_str = (
+            f"{'+' if time_zone.utcoffset(datetime.now()).total_seconds() / 3600 >= 0 else '-'}{abs(int(time_zone.utcoffset(datetime.now()).total_seconds() / 3600)):02d}:00"
+            if time_zone is not None else None)
 
         if expr.operator == "eq":
             query = {"term": {expr.key: {"value": value, "case_insensitive": expr.extras.get("case_insensitive",
@@ -430,14 +440,19 @@ class ElasticsearchAdapter(Adapter):
                                                                "case_insensitive": expr.extras.get("case_insensitive",
                                                                                                    False) if expr.extras else False}}}}}
         elif expr.operator in ("gt", "gte", "lt", "lte"):
-            query = {"range": {expr.key: {expr.operator: value, "time_zone": time_zone_str}}}
+            range_query = {expr.operator: value}
+            if time_zone_str is not None:
+                range_query["time_zone"] = time_zone_str
+            query = {"range": {expr.key: range_query}}
         elif expr.operator == "range":
             if not isinstance(value, list) or len(value) != 2:
                 raise ValueError(f"range requires [start, end], got {value}")
-                # 验证 start, end 是否为有效类型（可选）
             if not all(isinstance(v, (int, float, str, datetime)) for v in value):
                 raise ValueError(f"range values must be numbers, strings, or datetimes, got {value}")
-            query = {"range": {expr.key: {"gte": value[0], "lte": value[1], "time_zone": time_zone_str}}}
+            range_query = {"gte": value[0], "lte": value[1]}
+            if time_zone_str is not None:
+                range_query["time_zone"] = time_zone_str
+            query = {"range": {expr.key: range_query}}
         elif expr.operator == "wildcard":
             query = {"wildcard": {expr.key: {"value": value, "case_insensitive": expr.extras.get("case_insensitive",
                                                                                                  False) if expr.extras else False}}}
@@ -505,7 +520,6 @@ class SimpleUser(SimpleDocument):
         name = "probi_user"
         settings = {"number_of_replicas": 0, "number_of_shards": 1}
         metadata_name = "probi_user-system"
-
 
 # def run_tests():
 #     data_dicts = [
@@ -639,7 +653,7 @@ class SimpleUser(SimpleDocument):
 #     expr2 = Expression("range_filter", "probi_op.op_time", "range", ["now-2d", "now"], {})
 #     dsl2 = expr2.transform("es")
 #     print(
-#         f"List DSL: {dsl2}")  # {"query": {"range": {"probi_op.op_time": {"gte": "2025-06-10T02:36:14.631294+00:00", "lte": "2025-06-12T02:36:14.631294+00:00", "time_zone": "+00:00"}}}}
+#         f"List DSL2: {dsl2}")  # {"query": {"range": {"probi_op.op_time": {"gte": "2025-06-10T02:36:14.631294+00:00", "lte": "2025-06-12T02:36:14.631294+00:00"}}}
 #
 #     expr_date = Expression("range_filter", "probi_op.op_time", "range", ["2025-05-10", "2025-06-11"], {})
 #     dsl_date = expr_date.transform("es")
@@ -649,7 +663,7 @@ class SimpleUser(SimpleDocument):
 #     expr3 = Expression("range_filter", "age", "range", [10, 20], {})
 #     dsl3 = expr3.transform("es")
 #     print(
-#         f"Non-datetime list DSL: {dsl3}")  # {"query": {"range": {"age": {"gte": 10, "lte": 20, "time_zone": "+00:00"}}}}
+#         f"Non-datetime list DSL: {dsl3}")  # {"query": {"range": {"age": {"gte": 10, "lte": 20}}}}
 #
 #     # 分支 3: 负时区
 #     expr4 = Expression("date_filter", "create_time", "gte", "now", {"time_zone": "-05:00"})
@@ -677,10 +691,10 @@ class SimpleUser(SimpleDocument):
 #         """
 #         eq DSL: {"query": {"term": {"name": {"value": "Alice", "case_insensitive": true}}}}
 #         neq DSL: {"query": {"bool": {"must_not": {"term": {"name": {"value": "Bob", "case_insensitive": false}}}}}}
-#         gt DSL: {"query": {"range": {"age": {"gt": 18, "time_zone": "+00:00"}}}}
-#         gte DSL: {"query": {"range": {"age": {"gte": 18, "time_zone": "+00:00"}}}}
-#         lt DSL: {"query": {"range": {"age": {"lt": 30, "time_zone": "+00:00"}}}}
-#         lte DSL: {"query": {"range": {"age": {"lte": 30, "time_zone": "+00:00"}}}}
+#         gt DSL: {"query": {"range": {"age": {"gt": 18}}}}
+#         gte DSL: {"query": {"range": {"age": {"gte": 18}}}}
+#         lt DSL: {"query": {"range": {"age": {"lt": 30}}}}
+#         lte DSL: {"query": {"range": {"age": {"lte": 30}}}}
 #         wildcard DSL: {"query": {"wildcard": {"name": {"value": "Al*ce", "case_insensitive": true}}}}
 #         prefix DSL: {"query": {"prefix": {"name": {"value": "Al", "case_insensitive": false}}}}
 #         re DSL: {"query": {"regexp": {"name": {"value": "^A.*e$", "case_insensitive": false}}}}
@@ -906,9 +920,9 @@ class SimpleUser(SimpleDocument):
 # if __name__ == "__main__":
 #     run_tests()
 
-data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
-
-data_simple_document = SimpleUser(**data_dicts)
+# data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+#
+# data_simple_document = SimpleUser(**data_dicts)
 
 # 单条数据 匹配单个表达式
 # expr = Expression("age_filter", "age", "gt", 18, {})
@@ -917,15 +931,15 @@ data_simple_document = SimpleUser(**data_dicts)
 # es_matches = expr.matched("es", data_simple_document)
 # print(f"ES Matched: {es_matches}")
 
-exprs = [
-    Expression("age_filter", "age", "gt", 18, {}),
-    Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True}),
-    Expression("city_filter", "city", "eq", "北京", {})
-]
-python_matches = exprs[0].matched_each("python", data_dicts, exprs=exprs)
-print(f"Python Matched Each: {python_matches}")
-es_matches = exprs[0].matched_each("es", data_simple_document, exprs=exprs)
-print(f"ES Matched Each: {es_matches}")
+# exprs = [
+#     Expression("age_filter", "age", "gt", 18, {}),
+#     Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True}),
+#     Expression("city_filter", "city", "eq", "北京", {})
+# ]
+# python_matches = exprs[0].matched_each("python", data_dicts, exprs=exprs)
+# print(f"Python Matched Each: {python_matches}")
+# es_matches = exprs[0].matched_each("es", data_simple_document, exprs=exprs)
+# print(f"ES Matched Each: {es_matches}")
 
 # 多个条件
 # exprs = ExpressionList([
