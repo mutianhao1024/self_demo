@@ -185,10 +185,10 @@ class Expression:
         adapter_instance = adapter_factory(adapter)
         return adapter_instance.matched(self, data, **variables)
 
-    def matched_each(self, adapter: AdapterType, data: Any, exprs: 'List[Expression]' = None, **variables: Any) -> Dict[
+    @classmethod
+    def matched_each(cls, adapter: AdapterType, exprs: List['Expression'], data: Any, **variables: Any) -> Dict[
         str, bool]:
         adapter_instance = adapter_factory(adapter)
-        exprs = exprs
         return adapter_instance.matched_each(exprs, data, **variables)
 
     def filter(self, adapter: AdapterType, dataset: Any, **variables: Any) -> Iterator[Any]:
@@ -206,12 +206,6 @@ class Expression:
         """
         adapter_instance = adapter_factory(adapter)
         return adapter_instance.filter(self, dataset, **variables)
-
-
-class ExpressionList(list):
-    def matched_each(self, adapter: AdapterType, data: Any, **variables: Any) -> Dict[str, bool]:
-        adapter_instance = adapter_factory(adapter)
-        return adapter_instance.matched_each(self, data, **variables)
 
 
 class Adapter(ABC):
@@ -520,6 +514,7 @@ class SimpleUser(SimpleDocument):
         name = "probi_user"
         settings = {"number_of_replicas": 0, "number_of_shards": 1}
         metadata_name = "probi_user-system"
+
 
 # def run_tests():
 #     data_dicts = [
@@ -951,3 +946,23 @@ class SimpleUser(SimpleDocument):
 # print(f"Python Matched Each: {python_matches}")
 # es_matches = exprs.matched_each("es", data_simple_document)
 # print(f"es Matched Each: {es_matches}")
+
+
+# 单条数据 匹配 多个表达式
+data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+
+# 转化为 SimpleUser 对象
+data_simple_document = SimpleUser(**data_dicts)
+
+# 表达式组
+exprs = [
+    Expression("age_filter", "age", "gt", 18, {}),
+    Expression("gender_filter", "gender", "eq", "女", {"case_insensitive": True}),
+    Expression("city_filter", "city", "eq", "北京", {})
+]
+
+# 使用类方法调用 matched_each
+python_matches = Expression.matched_each("python", exprs, data_dicts)
+print(f"Python Matched Each: {python_matches}")
+es_matches = Expression.matched_each("es", exprs, data_simple_document)
+print(f"ES Matched Each: {es_matches}")
