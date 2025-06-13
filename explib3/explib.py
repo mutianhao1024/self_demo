@@ -966,3 +966,13 @@ python_matches = Expression.matched_each("python", exprs, data_dicts)
 print(f"Python Matched Each: {python_matches}")
 es_matches = Expression.matched_each("es", exprs, data_simple_document)
 print(f"ES Matched Each: {es_matches}")
+
+# 测试filter
+expr = Expression("age_filter", "age", "gt", 18)
+dataset = [{"name": "Alice", "age": 25}, {"name": "Bob", "age": 20}]
+filtered = list(expr.filter("python", dataset))  # 打印[{'name': 'Alice', 'age': 25}, {'name': 'Bob', 'age': 20}]
+docs = [SimpleUser(**d) for d in dataset]
+print(filtered)
+
+for user in expr.filter("es", docs):
+    print(f"Name: {user.name}, Age: {user.age}")  # 获取SimpleUSer字段
