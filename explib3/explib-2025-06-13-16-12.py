@@ -184,11 +184,10 @@ class Expression:
 
         # eq/neq: 允许单个值或列表
         if self.operator in ("eq", "neq"):
-            if isinstance(self.value, list):
-                if not all(isinstance(v, (int, float, str)) for v in self.value):
-                    raise ValueError(f"{self.operator} value list must contain int, float, or str: {self.value}")
-            elif not isinstance(self.value, (int, float, str)):
-                raise ValueError(f"{self.operator} value must be int, float, str, or list: {self.value}")
+            if not isinstance(self.value, list):
+                raise ValueError(f"{self.operator} value must be a list: {self.value}")
+            if not all(isinstance(v, (int, float, str)) for v in self.value):
+                raise ValueError(f"{self.operator} value list must contain int, float, or str: {self.value}")
 
         # wildcard/prefix/re: 需要字符串
         elif self.operator in ("wildcard", "prefix", "re"):
