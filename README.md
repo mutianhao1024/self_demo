@@ -20,7 +20,7 @@ schedule_demo：测试定时任务
 
 socket：测试socket
 
-
+uploads：测试文件上传功能
 
 文件：
 
@@ -51,3 +51,5 @@ test_withdrawal.py：并发测试提现功能
 单例模式.py：测试单例模式
 
 测试编程示例.py：测试并发编程
+
+upload_image.py：测试图片上传功能
