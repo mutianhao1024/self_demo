@@ -131,10 +131,20 @@ def run_tests():
     print(expr_re.transform("python"))
     print(expr_re.transform("es"))
 
+    # 测试prefix
+    expr_prefix = Expression("prefix_filter", "name", "prefix", "A")
+    print(expr_prefix.transform("python"))
+    print(expr_prefix.transform("es"))
+
     # 测试lt
     expr_lt = Expression("lt_filter", "age", "lt", 30)
     print(expr_lt.transform("python"))
     print(expr_lt.transform("es"))
+
+    # 测试gte
+    expr_gte = Expression("gte_filter", "age", "gte", 18)
+    print(expr_gte.transform("python"))
+    print(expr_gte.transform("es"))
 
     # 测试 range
     expr_range = Expression("range_filter", "age", "range", "[18,30]")
@@ -151,6 +161,11 @@ def run_tests():
     print(expr_range_date.transform("python"))
     print(expr_range_date.transform("es"))
 
+    # 测试闭区间
+    expr_range_date_close = Expression("range_filter", "age", "range", "(100,999)")
+    print(expr_range_date_close.transform("python"))
+    print(expr_range_date_close.transform("es"))
+
     # 测试matched
     print(eq_expr.matched("python", data_dicts))
     print(eq_expr.matched("es", data_simple_document))
@@ -159,7 +174,8 @@ def run_tests():
     expr_list = [
         Expression("age_filter", "age", "gt", 18),
         Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
-        Expression("city_filter", "city", "eq", ["北京"], {})
+        Expression("city_filter", "city", "eq", ["北京"]),
+        Expression("range_filter", "age", "range", "[18,30]")
     ]
     print(Expression.matched_each("python", expr_list, data_dicts))
     print(Expression.matched_each("es", expr_list, data_simple_document))
@@ -171,7 +187,8 @@ def run_tests():
         {"name": "Charlie", "email": "charlie@example.com", "age": 40, "gender": "男", "city": "广州"}
     ]
 
-    expr = Expression("age_filter", "age", "gt", 25)
+    # expr = Expression("age_filter", "age", "gt", 25)
+    expr = Expression("range_filter", "age", "range", "[26,30]")
     filtered = expr.filter("python", data_lists)
     for user in filtered:
         print(user)
