@@ -199,6 +199,17 @@ def run_tests():
         print(user.to_dict())
     print(list(expr.filter("es", docs)))
 
+    # 嵌套数据
+    data_dicts_nested = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女",
+                         "city": {"name": "北京"}}
+    nested_expr = Expression("city_filter", "city.name", "eq", ["北京"])
+    py_tran = nested_expr.transform("python")
+    es_tran = nested_expr.transform("es")
+    print(py_tran)
+    print(es_tran)
+    print(nested_expr.matched("python", data_dicts_nested))
+    print(nested_expr.matched("es", SimpleUser(**data_dicts_nested)))
+
 
 if __name__ == "__main__":
     run_tests()
