@@ -3,7 +3,7 @@ from elasticsearch_dsl import Keyword
 
 from explib4.simpleORM import SimpleDocument
 from explib4.expression import Expression
-from explib4.adapter import PythonAdapter
+from explib4.adapter import PythonAdapter, ElasticsearchAdapter
 
 
 class SimpleUser(SimpleDocument):
@@ -21,44 +21,166 @@ class SimpleUser(SimpleDocument):
 
 
 def run_tests():
-    print("=== Testing matched_each and new formats ===")
+    # print("=== Testing matched_each and new formats ===")
+    #
+    # # Test data
+    # data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+    # data_simple_document = SimpleUser(**data_dicts)
+    #
+    # # Expression group
+    # exprs = [
+    #     Expression("age_filter", "age", "eq", [18, 25]),  # Multi-value eq
+    #     Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
+    #     Expression("city_filter", "city", "neq", ["上海", "广州"]),  # Multi-value neq
+    #     Expression("name_filter", "name", "wildcard", "Ali*"),
+    #     Expression("range_filter", "age", "range", "[20,30]"),  # Closed range
+    #     Expression("open_range_filter", "age", "range", "(18,30)"),  # Open range
+    # ]
+    #
+    # # Test matched_each
+    # python_matches = Expression.matched_each("python", exprs, data_dicts)
+    # print(f"Python Matched: {python_matches}")
+    # es_matches = Expression.matched_each("es", exprs, data_simple_document)
+    # print(f"ES Matched: {es_matches}")
+    #
+    # # Test date expression
+    # adapter = PythonAdapter()
+    # expr = Expression("date_filter", "create_time", "gte", "now-1d", {})
+    # value = adapter._resolve_value(expr.value, expr)
+    # print(f"Date value: {value.date()}")
+    #
+    # # Test DSL output
+    # print("=== Testing DSL ===")
+    # for expr in exprs:
+    #     dsl = expr.transform("es")
+    #     print(f"{expr.name} DSL: {dsl}")
+    #
+    # print("All tests passed!")
+    #
+    # # time_range = Expression("time_range", "create_time", "range", "[now-1d, now]")
+    # time_range = Expression("time_range", "create_time", "range", "(now-1d, now]")
+    # print(time_range.transform("es"))
+    # python_time_range = time_range.transform("python")
+    # print(python_time_range)
+    # data_python_time_range = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京",
+    #                           "create_time": "2025-06-15T02:50:25"}
+    #
+    # print(python_time_range(data_python_time_range))
+    #
+    # expr = Expression("city_filter", "city", "eq", ["{{city}}"])  # 格式需要双花括号
+    # es_dsl = expr.transform("es", city="上海")
+    # print(es_dsl)
+    #
+    # expr_date = Expression("date_filter", "date", "gt", "now-7M", {"time_zone": "+08:00"})
+    # print(expr_date.transform("es"))
+    #
+    # expr_date = Expression("range_filter", "probi_op.op_time", "range", "[2025-05-10, 2025-06-11]")
+    # dsl_date = expr_date.transform("es")
+    # print(dsl_date)
+    #
+    # expr2 = Expression("range_filter", "probi_op.op_time", "range", "[now-2d, now]", {})
+    # dsl2 = expr2.transform("es")
+    # print(dsl2)
+    #
+    #
+    # python_adapter = PythonAdapter()
+    # date_dict_nested = {
+    #     "user": {
+    #         "name": "Bob",
+    #         "details": {"age": 30}
+    #     }
+    # }
+    #
+    # expr_details_age = Expression("details_age", "user.details.age", "eq", [30,50])
+    # python_transform = python_adapter.transform(expr_details_age, **date_dict_nested)
+    # print(python_transform(date_dict_nested))
+    #
+    # expr = Expression("age_filter", "age", "gt", 18)
+    # data = {"name": "Alice", "age": 25, "gender": "女"}
+    # result = expr.matched("python", data)  # 打印：True
+    # print(result)
+    # es_data = SimpleUser(**data)
+    # result_es = expr.matched("es", es_data)  # 打印：True
+    # print(result_es)
 
-    # Test data
+    print("=== Testing matched_each ===")
     data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+
+    # 转化为 SimpleUser 对象
     data_simple_document = SimpleUser(**data_dicts)
 
-    # Expression group
-    exprs = [
-        Expression("age_filter", "age", "eq", [18, 25]),  # Multi-value eq
+    # # 表达式组
+    # exprs = [
+    #     Expression("age_filter", "age", "gt", 18, {}),
+    #     Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
+    #     Expression("city_filter", "city", "eq", ["北京"], {})
+    # ]
+    #
+    # # 使用类方法调用 matched_each
+    # python_matches = Expression.matched_each("python", exprs, data_dicts)
+    # print(f"Python Matched Each: {python_matches}")
+    # es_matches = Expression.matched_each("es", exprs, data_simple_document)
+    # print(f"ES Matched Each: {es_matches}")
+    # 测试eq
+    eq_expr = Expression("eq_filter", "name", "eq", ["Alice", "Bob"])
+    print(eq_expr.transform("python"))
+    print(eq_expr.transform("es"))
+
+    # 测试re
+    expr_re = Expression("re_filter", "name", "re", "^A.*")
+    print(expr_re.transform("python"))
+    print(expr_re.transform("es"))
+
+    # 测试lt
+    expr_lt = Expression("lt_filter", "age", "lt", 30)
+    print(expr_lt.transform("python"))
+    print(expr_lt.transform("es"))
+
+    # 测试 range
+    expr_range = Expression("range_filter", "age", "range", "[18,30]")
+    print(expr_range.transform("python"))
+    print(expr_range.transform("es"))
+
+    # 测试 es 时间范围
+    expr_range_date_es = Expression("range_filter", "age", "range", "[now-7d,now]")
+    print(expr_range_date_es.transform("python"))
+    print(expr_range_date_es.transform("es"))
+
+    # 测试时间范围 正常时间和es时间混合
+    expr_range_date = Expression("range_filter", "age", "range", "[2025-06-01,now]")
+    print(expr_range_date.transform("python"))
+    print(expr_range_date.transform("es"))
+
+    # 测试matched
+    print(eq_expr.matched("python", data_dicts))
+    print(eq_expr.matched("es", data_simple_document))
+
+    # 测试matched_each
+    expr_list = [
+        Expression("age_filter", "age", "gt", 18),
         Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
-        Expression("city_filter", "city", "neq", ["上海", "广州"]),  # Multi-value neq
-        Expression("name_filter", "name", "wildcard", "Ali*"),
-        Expression("range_filter", "age", "range", "[20,30]"),  # Closed range
-        Expression("open_range_filter", "age", "range", "(18,30)"),  # Open range
+        Expression("city_filter", "city", "eq", ["北京"], {})
+    ]
+    print(Expression.matched_each("python", expr_list, data_dicts))
+    print(Expression.matched_each("es", expr_list, data_simple_document))
+
+    # 测试filter
+    data_lists = [
+        {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"},
+        {"name": "Bob", "email": "bob@example.com", "age": 30, "gender": "男", "city": "上海"},
+        {"name": "Charlie", "email": "charlie@example.com", "age": 40, "gender": "男", "city": "广州"}
     ]
 
-    # Test matched_each
-    python_matches = Expression.matched_each("python", exprs, data_dicts)
-    print(f"Python Matched: {python_matches}")
-    es_matches = Expression.matched_each("es", exprs, data_simple_document)
-    print(f"ES Matched: {es_matches}")
+    expr = Expression("age_filter", "age", "gt", 25)
+    filtered = expr.filter("python", data_lists)
+    for user in filtered:
+        print(user)
+    print(list(expr.filter("python", data_lists)))
+    docs = [SimpleUser(**d) for d in data_lists]
 
-    # Test date expression
-    adapter = PythonAdapter()
-    expr = Expression("date_filter", "create_time", "gte", "now-1d", {})
-    value = adapter._resolve_value(expr.value, expr)
-    print(f"Date value: {value.date()}")
-
-    # Test DSL output
-    print("=== Testing DSL ===")
-    for expr in exprs:
-        dsl = expr.transform("es")
-        print(f"{expr.name} DSL: {dsl}")
-
-    print("All tests passed!")
-
-    time_range = Expression("time_range", "create_time", "range", "[now-1d, now]")
-    print(time_range.transform("es"))
+    for user in expr.filter("es", docs):
+        print(user.to_dict())
+    print(list(expr.filter("es", docs)))
 
 
 if __name__ == "__main__":
