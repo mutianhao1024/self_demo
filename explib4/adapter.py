@@ -253,10 +253,10 @@ class ElasticsearchAdapter(Adapter):
         if expr.operator in ("eq", "neq"):
             if not isinstance(value, list):
                 raise ValueError(f"{expr.operator} value must be a list after resolution: {value}")
-            term_query = {expr.key: {"value": value}}
+            term_query = {expr.key: value}
             # Only include case_insensitive if explicitly provided
             if expr.extras and "case_insensitive" in expr.extras:
-                term_query[expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
+                term_query[expr.key] = {"value": value, "case_insensitive": expr.extras["case_insensitive"]}
             if expr.operator == "eq":
                 query = {"terms": term_query}
             else:
