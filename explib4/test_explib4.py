@@ -211,5 +211,29 @@ def run_tests():
     print(nested_expr.matched("es", SimpleUser(**data_dicts_nested)))
 
 
+    # 嵌套数据matched_each
+    expr_list_nested = [
+        Expression("age_filter", "age", "gt", 18),
+        Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
+        Expression("city_filter", "city.name", "eq", ["北京"]),
+        Expression("range_filter", "age", "range", "[18,30]")
+    ]
+    print(Expression.matched_each("python", expr_list_nested, data_dicts_nested))
+    print(Expression.matched_each("es", expr_list_nested, SimpleUser(**data_dicts_nested)))
+
+    # 测试filter
+    data_lists_nested = [
+        {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": {"name": "北京"}},
+        {"name": "Bob", "email": "bob@example.com", "age": 30, "gender": "男", "city": {"name": "上海"}},
+        {"name": "Charlie", "email": "charlie@example.com", "age": 40, "gender": "男", "city": {"name": "广州"}}
+    ]
+    filtered_nested = nested_expr.filter("python", data_lists_nested)
+    for user in filtered_nested:
+        print(user)
+
+    filtered_nested_es = nested_expr.filter("es", [SimpleUser(**d) for d in data_lists_nested])
+    for user in filtered_nested_es:
+        print(user.to_dict())
+
 if __name__ == "__main__":
     run_tests()
