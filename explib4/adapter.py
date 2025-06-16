@@ -314,6 +314,8 @@ class ElasticsearchAdapter(Adapter):
         """
         用途: 判断单条 SimpleDocument 是否匹配表达式（本地模拟）。
         """
+        if not isinstance(data, SimpleDocument):
+            raise ValueError(f"data must be SimpleDocument: {data}")
         python_adapter = PythonAdapter()
         data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if
                                                                      not k.startswith("_")}
@@ -323,6 +325,8 @@ class ElasticsearchAdapter(Adapter):
         """
         用途: 返回一组表达式的匹配结果字典。
         """
+        if not isinstance(data, SimpleDocument):
+            raise ValueError(f"data must be SimpleDocument: {data}")
         python_adapter = PythonAdapter()
         data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if
                                                                      not k.startswith("_")}
