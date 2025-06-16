@@ -126,6 +126,11 @@ def run_tests():
     print(eq_expr.transform("python"))
     print(eq_expr.transform("es"))
 
+    # 测试neq  --> 转换为must_not
+    neq_expr = Expression("eq_filter", "name", "neq", ["Alice", "Bob"])
+    print(neq_expr.transform("python"))
+    print(neq_expr.transform("es"))
+
     # 测试re
     expr_re = Expression("re_filter", "name", "re", "^A.*")
     print(expr_re.transform("python"))
