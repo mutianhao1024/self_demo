@@ -343,7 +343,8 @@ class PythonAdapter(Adapter):
         """
         value = self._resolve_value(expr.value, expr, **variables)
         value = self._normalize_value(value)
-        case_insensitive = expr.extras.get("case_insensitive", False) if expr.extras else False
+        # 仅当在额外参数中明确提供时，才使用不区分大小写的方式。
+        case_insensitive = expr.extras.get("case_insensitive") if expr.extras and "case_insensitive" in expr.extras else None
 
         def make_comparator(op: str, val: Any) -> Callable[[Dict[str, Any]], bool]:
             if isinstance(val, datetime):
@@ -375,13 +376,13 @@ class PythonAdapter(Adapter):
             elif op == "eq":
                 if isinstance(val, list):
                     return lambda data: self._get_nested_value(data, expr.key) in val
-                if case_insensitive and isinstance(val, str):
+                if case_insensitive is True and isinstance(val, str):
                     return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and x.lower() == val.lower()
                 return lambda data: self._get_nested_value(data, expr.key) == val
             elif op == "neq":
                 if isinstance(val, list):
                     return lambda data: self._get_nested_value(data, expr.key) not in val
-                if case_insensitive and isinstance(val, str):
+                if case_insensitive is True and isinstance(val, str):
                     return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and x.lower() != val.lower()
                 return lambda data: self._get_nested_value(data, expr.key) != val
             elif op == "range":
@@ -391,8 +392,18 @@ class PythonAdapter(Adapter):
                 if not match:
                     raise ValueError(f"Invalid range format: {val}")
                 left_bracket, start, end, right_bracket = match.groups()
-                start = self._normalize_value(start.strip())
-                end = self._normalize_value(end.strip())
+                parser = ESDateMathParser()
+                tz = self._get_timezone(expr, **variables)
+                start_val = start.strip()
+                end_val = end.strip()
+                if start_val.startswith("now") or re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", start_val):
+                    start = parser.parse(start_val, timezone=tz)
+                else:
+                    start = self._normalize_value(start_val)
+                if end_val.startswith("now") or re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", end_val):
+                    end = parser.parse(end_val, timezone=tz)
+                else:
+                    end = self._normalize_value(end_val)
                 def range_comparator(data: Dict[str, Any]) -> bool:
                     x = self._get_nested_value(data, expr.key)
                     x = self._normalize_value(x)
@@ -406,13 +417,13 @@ class PythonAdapter(Adapter):
                 pattern = re.escape(str(val)).replace(r'\*', '.*').replace(r'\?', '.')
                 pattern = f"^{pattern}$"
                 return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and bool(
-                    re.match(pattern, x, re.IGNORECASE if case_insensitive else 0))
+                    re.match(pattern, x, re.IGNORECASE if case_insensitive is True else 0))
             elif op == "prefix":
                 return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and (
-                    x.startswith(str(val)) if not case_insensitive else x.lower().startswith(str(val).lower()))
+                    x.startswith(str(val)) if case_insensitive is not True else x.lower().startswith(str(val).lower()))
             elif op == "re":
                 return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and bool(
-                    re.match(str(val), x, re.IGNORECASE if case_insensitive else 0))
+                    re.match(str(val), x, re.IGNORECASE if case_insensitive is True else 0))
             elif op in ("gt", "gte", "lt", "lte"):
                 return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), (int, float)) and (
                     (op == "gt" and x > val) or
@@ -452,10 +463,10 @@ class ElasticsearchAdapter(Adapter):
 
     def transform(self, expr: Expression, **variables: Any) -> str:
         value = self._resolve_value(expr.value, expr, **variables)
-        if isinstance(value, datetime):
-            value = value.isoformat()
-        elif isinstance(value, list) and expr.operator not in ("range"):
+        if isinstance(value, list):
             value = [v.isoformat() if isinstance(v, datetime) else v for v in value]
+        elif isinstance(value, datetime):
+            value = value.isoformat()
 
         query = {}
         time_zone = self._get_timezone(expr, **variables)
@@ -464,12 +475,16 @@ class ElasticsearchAdapter(Adapter):
             if time_zone is not None else None)
 
         if expr.operator in ("eq", "neq"):
-            term_key = "terms" if isinstance(value, list) else "term"
-            term_query = {expr.key: {"value": value, "case_insensitive": expr.extras.get("case_insensitive", False) if expr.extras else False}}
+            if not isinstance(value, list):
+                raise ValueError(f"{expr.operator} value must be a list after resolution: {value}")
+            term_query = {expr.key: {"value": value}}
+            # Only include case_insensitive if explicitly provided
+            if expr.extras and "case_insensitive" in expr.extras:
+                term_query[expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
             if expr.operator == "eq":
-                query = {term_key: term_query}
+                query = {"terms": term_query}
             else:
-                query = {"bool": {"must_not": {term_key: term_query}}}
+                query = {"bool": {"must_not": {"terms": term_query}}}
         elif expr.operator in ("gt", "gte", "lt", "lte"):
             range_query = {expr.operator: value}
             if time_zone_str is not None:
@@ -482,8 +497,18 @@ class ElasticsearchAdapter(Adapter):
             if not match:
                 raise ValueError(f"Invalid range format: {value}")
             left_bracket, start, end, right_bracket = match.groups()
-            start = self._normalize_value(start.strip())
-            end = self._normalize_value(end.strip())
+            parser = ESDateMathParser()
+            tz = self._get_timezone(expr, **variables)
+            start_val = start.strip()
+            end_val = end.strip()
+            if start_val.startswith("now") or re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", start_val):
+                start = parser.parse(start_val, timezone=tz)
+            else:
+                start = self._normalize_value(start_val)
+            if end_val.startswith("now") or re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", end_val):
+                end = parser.parse(end_val, timezone=tz)
+            else:
+                end = self._normalize_value(end_val)
             if isinstance(start, datetime):
                 start = start.isoformat()
             if isinstance(end, datetime):
@@ -496,11 +521,17 @@ class ElasticsearchAdapter(Adapter):
                 range_query["time_zone"] = time_zone_str
             query = {"range": {expr.key: range_query}}
         elif expr.operator == "wildcard":
-            query = {"wildcard": {expr.key: {"value": value, "case_insensitive": expr.extras.get("case_insensitive", False) if expr.extras else False}}}
+            query = {"wildcard": {expr.key: {"value": value}}}
+            if expr.extras and "case_insensitive" in expr.extras:
+                query["wildcard"][expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
         elif expr.operator == "prefix":
-            query = {"prefix": {expr.key: {"value": value, "case_insensitive": expr.extras.get("case_insensitive", False) if expr.extras else False}}}
+            query = {"prefix": {expr.key: {"value": value}}}
+            if expr.extras and "case_insensitive" in expr.extras:
+                query["prefix"][expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
         elif expr.operator == "re":
-            query = {"regexp": {expr.key: {"value": value, "case_insensitive": expr.extras.get("case_insensitive", False) if expr.extras else False}}}
+            query = {"regexp": {expr.key: {"value": value}}}
+            if expr.extras and "case_insensitive" in expr.extras:
+                query["regexp"][expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
         return json.dumps({"query": query}, ensure_ascii=False)
 
     def matched(self, expr: Expression, data: SimpleDocument, **variables: Any) -> bool:
@@ -1022,42 +1053,122 @@ class SimpleUser(SimpleDocument):
 #     print(f"Name: {user.name}, Age: {user.age}")  # 获取SimpleUSer字段
 
 def run_tests():
-    print("=== Testing matched_each and new formats ===")
+    # print("=== Testing matched_each and new formats ===")
+    #
+    # # Test data
+    # data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+    # data_simple_document = SimpleUser(**data_dicts)
+    #
+    # # Expression group
+    # exprs = [
+    #     Expression("age_filter", "age", "eq", [18, 25]),  # Multi-value eq
+    #     Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
+    #     Expression("city_filter", "city", "neq", ["上海", "广州"]),  # Multi-value neq
+    #     Expression("name_filter", "name", "wildcard", "Ali*"),
+    #     Expression("range_filter", "age", "range", "[20,30]"),  # Closed range
+    #     Expression("open_range_filter", "age", "range", "(18,30)"),  # Open range
+    # ]
+    #
+    # # Test matched_each
+    # python_matches = Expression.matched_each("python", exprs, data_dicts)
+    # print(f"Python Matched: {python_matches}")
+    # es_matches = Expression.matched_each("es", exprs, data_simple_document)
+    # print(f"ES Matched: {es_matches}")
+    #
+    # # Test date expression
+    # adapter = PythonAdapter()
+    # expr = Expression("date_filter", "create_time", "gte", "now-1d", {})
+    # value = adapter._resolve_value(expr.value, expr)
+    # print(f"Date value: {value.date()}")
+    #
+    # # Test DSL output
+    # print("=== Testing DSL ===")
+    # for expr in exprs:
+    #     dsl = expr.transform("es")
+    #     print(f"{expr.name} DSL: {dsl}")
+    #
+    # print("All tests passed!")
+    #
+    # # time_range = Expression("time_range", "create_time", "range", "[now-1d, now]")
+    # time_range = Expression("time_range", "create_time", "range", "(now-1d, now]")
+    # print(time_range.transform("es"))
+    # python_time_range = time_range.transform("python")
+    # print(python_time_range)
+    # data_python_time_range = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京",
+    #                           "create_time": "2025-06-15T02:50:25"}
+    #
+    # print(python_time_range(data_python_time_range))
+    #
+    # expr = Expression("city_filter", "city", "eq", ["{{city}}"])  # 格式需要双花括号
+    # es_dsl = expr.transform("es", city="上海")
+    # print(es_dsl)
+    #
+    # expr_date = Expression("date_filter", "date", "gt", "now-7M", {"time_zone": "+08:00"})
+    # print(expr_date.transform("es"))
+    #
+    # expr_date = Expression("range_filter", "probi_op.op_time", "range", "[2025-05-10, 2025-06-11]")
+    # dsl_date = expr_date.transform("es")
+    # print(dsl_date)
+    #
+    # expr2 = Expression("range_filter", "probi_op.op_time", "range", "[now-2d, now]", {})
+    # dsl2 = expr2.transform("es")
+    # print(dsl2)
+    #
+    #
+    # python_adapter = PythonAdapter()
+    # date_dict_nested = {
+    #     "user": {
+    #         "name": "Bob",
+    #         "details": {"age": 30}
+    #     }
+    # }
+    #
+    # expr_details_age = Expression("details_age", "user.details.age", "eq", [30,50])
+    # python_transform = python_adapter.transform(expr_details_age, **date_dict_nested)
+    # print(python_transform(date_dict_nested))
+    #
+    # expr = Expression("age_filter", "age", "gt", 18)
+    # data = {"name": "Alice", "age": 25, "gender": "女"}
+    # result = expr.matched("python", data)  # 打印：True
+    # print(result)
+    # es_data = SimpleUser(**data)
+    # result_es = expr.matched("es", es_data)  # 打印：True
+    # print(result_es)
 
-    # Test data
+    print("=== Testing matched_each ===")
     data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+
+    # 转化为 SimpleUser 对象
     data_simple_document = SimpleUser(**data_dicts)
 
-    # Expression group
-    exprs = [
-        Expression("age_filter", "age", "eq", [18, 25]),  # Multi-value eq
-        Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
-        Expression("city_filter", "city", "neq", ["上海", "广州"]),  # Multi-value neq
-        Expression("name_filter", "name", "wildcard", "Ali*"),
-        Expression("range_filter", "age", "range", "[20,30]"),  # Closed range
-        Expression("open_range_filter", "age", "range", "(18,30)"),  # Open range
-    ]
+    # # 表达式组
+    # exprs = [
+    #     Expression("age_filter", "age", "gt", 18, {}),
+    #     Expression("gender_filter", "gender", "eq", ["女"], {"case_insensitive": True}),
+    #     Expression("city_filter", "city", "eq", ["北京"], {})
+    # ]
+    #
+    # # 使用类方法调用 matched_each
+    # python_matches = Expression.matched_each("python", exprs, data_dicts)
+    # print(f"Python Matched Each: {python_matches}")
+    # es_matches = Expression.matched_each("es", exprs, data_simple_document)
+    # print(f"ES Matched Each: {es_matches}")
 
-    # Test matched_each
-    python_matches = Expression.matched_each("python", exprs, data_dicts)
-    print(f"Python Matched: {python_matches}")
-    es_matches = Expression.matched_each("es", exprs, data_simple_document)
-    print(f"ES Matched: {es_matches}")
+    eq_expr = Expression("eq_filter", "name", "eq", ["Alice", "Bob"])
+    print(eq_expr.transform("python"))
+    print(eq_expr.transform("es"))
 
-    # Test date expression
-    adapter = PythonAdapter()
-    expr = Expression("date_filter", "create_time", "gte", "now-1d", {})
-    value = adapter._resolve_value(expr.value, expr)
-    print(f"Date value: {value.date()}")
+    expr_re = Expression("re_filter", "name", "re", "^A.*")
+    print(expr_re.transform("python"))
+    print(expr_re.transform("es"))
 
-    # Test DSL output
-    print("=== Testing DSL ===")
-    for expr in exprs:
-        dsl = expr.transform("es")
-        print(f"{expr.name} DSL: {dsl}")
+    expr_lt = Expression("lt_filter", "age", "lt", 30)
+    print(expr_lt.transform("python"))
+    print(expr_lt.transform("es"))
 
-    print("All tests passed!")
-
+    expr_range = Expression("range_filter", "age", "range", "[18,30]")
+    print(expr_range.transform("python"))
+    print(expr_range.transform("es"))
 
 if __name__ == "__main__":
     run_tests()
