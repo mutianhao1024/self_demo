@@ -104,7 +104,8 @@ def run_tests():
     # print(result_es)
 
     print("=== Testing matched_each ===")
-    data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京"}
+    data_dicts = {"name": "Alice", "email": "alice@example.com", "age": 25, "gender": "女", "city": "北京",
+                  "create_time": "2024-12-30T03:03:15.889827"}
 
     # 转化为 SimpleUser 对象
     data_simple_document = SimpleUser(**data_dicts)
@@ -146,6 +147,10 @@ def run_tests():
     print(expr_lt.transform("python"))
     print(expr_lt.transform("es"))
 
+    expr_lt_time = Expression("lt_filter", "create_time", "lt", "2024-12-30T03:03:15.889827")
+    print(expr_lt_time.transform("python"))
+    print(expr_lt_time.transform("es"))
+
     # 测试gte
     expr_gte = Expression("gte_filter", "age", "gte", 18)
     print(expr_gte.transform("python"))
@@ -157,12 +162,12 @@ def run_tests():
     print(expr_range.transform("es"))
 
     # 测试 es 时间范围
-    expr_range_date_es = Expression("range_filter", "age", "range", "[now-7d,now]")
+    expr_range_date_es = Expression("range_filter", "create_time", "range", "[now-7d,now]")
     print(expr_range_date_es.transform("python"))
     print(expr_range_date_es.transform("es"))
 
     # 测试时间范围 正常时间和es时间混合
-    expr_range_date = Expression("range_filter", "age", "range", "[2025-06-01,now]")
+    expr_range_date = Expression("range_filter", "create_time", "range", "[2025-06-01,now]")
     print(expr_range_date.transform("python"))
     print(expr_range_date.transform("es"))
 
@@ -215,7 +220,6 @@ def run_tests():
     print(nested_expr.matched("python", data_dicts_nested))
     print(nested_expr.matched("es", SimpleUser(**data_dicts_nested)))
 
-
     # 嵌套数据matched_each
     expr_list_nested = [
         Expression("age_filter", "age", "gt", 18),
@@ -239,6 +243,7 @@ def run_tests():
     filtered_nested_es = nested_expr.filter("es", [SimpleUser(**d) for d in data_lists_nested])
     for user in filtered_nested_es:
         print(user.to_dict())
+
 
 if __name__ == "__main__":
     run_tests()
