@@ -133,14 +133,19 @@ def run_tests():
     print(neq_expr.transform("es"))
 
     # 测试re
-    expr_re = Expression("re_filter", "name", "re", "^A.*")
+    expr_re = Expression("re_filter", "name", "re", "^A.*",{"case_insensitive": True})
     print(expr_re.transform("python"))
     print(expr_re.transform("es"))
 
     # 测试prefix
-    expr_prefix = Expression("prefix_filter", "name", "prefix", "A")
+    expr_prefix = Expression("prefix_filter", "name", "prefix", "A", {"case_insensitive": True})
     print(expr_prefix.transform("python"))
     print(expr_prefix.transform("es"))
+
+    # 测试wildcard
+    expr_wildcard = Expression("wildcard_filter", "name", "wildcard", "A", {"case_insensitive": "true"})
+    print(expr_wildcard.transform("python"))
+    print(expr_wildcard.transform("es"))
 
     # 测试lt
     expr_lt = Expression("lt_filter", "age", "lt", 30)

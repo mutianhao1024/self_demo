@@ -121,7 +121,8 @@ class PythonAdapter(Adapter):
         value = self._resolve_value(expr.value, expr, **variables)
         value = self._normalize_value(value)
         # 仅当在额外参数中明确提供时，才使用不区分大小写的方式。
-        case_insensitive = expr.extras.get("case_insensitive") if expr.extras and "case_insensitive" in expr.extras else None
+        case_insensitive = expr.extras.get(
+            "case_insensitive") if expr.extras and "case_insensitive" in expr.extras else None
 
         def make_comparator(op: str, val: Any) -> Callable[[Dict[str, Any]], bool]:
             if isinstance(val, datetime):
@@ -149,18 +150,21 @@ class PythonAdapter(Adapter):
                     elif op == "lte":
                         return x_dt <= val_tz
                     return False
+
                 return dt_comparator
             elif op == "eq":
                 if isinstance(val, list):
                     return lambda data: self._get_nested_value(data, expr.key) in val
                 if case_insensitive is True and isinstance(val, str):
-                    return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and x.lower() == val.lower()
+                    return lambda data: isinstance((x := self._get_nested_value(data, expr.key)),
+                                                   str) and x.lower() == val.lower()
                 return lambda data: self._get_nested_value(data, expr.key) == val
             elif op == "neq":
                 if isinstance(val, list):
                     return lambda data: self._get_nested_value(data, expr.key) not in val
                 if case_insensitive is True and isinstance(val, str):
-                    return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), str) and x.lower() != val.lower()
+                    return lambda data: isinstance((x := self._get_nested_value(data, expr.key)),
+                                                   str) and x.lower() != val.lower()
                 return lambda data: self._get_nested_value(data, expr.key) != val
             elif op == "range":
                 if not isinstance(val, str):
@@ -181,6 +185,7 @@ class PythonAdapter(Adapter):
                     end = parser.parse(end_val, timezone=tz)
                 else:
                     end = self._normalize_value(end_val)
+
                 def range_comparator(data: Dict[str, Any]) -> bool:
                     x = self._get_nested_value(data, expr.key)
                     x = self._normalize_value(x)
@@ -189,6 +194,7 @@ class PythonAdapter(Adapter):
                     left_ok = x >= start if left_bracket == "[" else x > start
                     right_ok = x <= end if right_bracket == "]" else x < end
                     return left_ok and right_ok
+
                 return range_comparator
             elif op == "wildcard":
                 pattern = re.escape(str(val)).replace(r'\*', '.*').replace(r'\?', '.')
@@ -203,10 +209,10 @@ class PythonAdapter(Adapter):
                     re.match(str(val), x, re.IGNORECASE if case_insensitive is True else 0))
             elif op in ("gt", "gte", "lt", "lte"):
                 return lambda data: isinstance((x := self._get_nested_value(data, expr.key)), (int, float)) and (
-                    (op == "gt" and x > val) or
-                    (op == "gte" and x >= val) or
-                    (op == "lt" and x < val) or
-                    (op == "lte" and x <= val))
+                        (op == "gt" and x > val) or
+                        (op == "gte" and x >= val) or
+                        (op == "lt" and x < val) or
+                        (op == "lte" and x <= val))
             return lambda data: False
 
         return make_comparator(expr.operator, value)
@@ -232,6 +238,7 @@ class PythonAdapter(Adapter):
             if self.matched(expr, item, **variables):
                 yield item
 
+
 class ElasticsearchAdapter(Adapter):
     """
     用途: 针对 Elasticsearch 平台生成 DSL 查询。
@@ -254,9 +261,6 @@ class ElasticsearchAdapter(Adapter):
             if not isinstance(value, list):
                 raise ValueError(f"{expr.operator} value must be a list after resolution: {value}")
             term_query = {expr.key: value}
-            # Only include case_insensitive if explicitly provided
-            if expr.extras and "case_insensitive" in expr.extras:
-                term_query[expr.key] = {"value": value, "case_insensitive": expr.extras["case_insensitive"]}
             if expr.operator == "eq":
                 query = {"terms": term_query}
             else:
@@ -299,15 +303,24 @@ class ElasticsearchAdapter(Adapter):
         elif expr.operator == "wildcard":
             query = {"wildcard": {expr.key: {"value": value}}}
             if expr.extras and "case_insensitive" in expr.extras:
-                query["wildcard"][expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
+                case_insensitive = expr.extras["case_insensitive"]
+                if isinstance(case_insensitive, str):
+                    case_insensitive = case_insensitive.lower() == "true"
+                query["wildcard"][expr.key]["case_insensitive"] = case_insensitive
         elif expr.operator == "prefix":
             query = {"prefix": {expr.key: {"value": value}}}
             if expr.extras and "case_insensitive" in expr.extras:
-                query["prefix"][expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
+                case_insensitive = expr.extras["case_insensitive"]
+                if isinstance(case_insensitive, str):
+                    case_insensitive = case_insensitive.lower() == "true"
+                query["prefix"][expr.key]["case_insensitive"] = case_insensitive
         elif expr.operator == "re":
             query = {"regexp": {expr.key: {"value": value}}}
             if expr.extras and "case_insensitive" in expr.extras:
-                query["regexp"][expr.key]["case_insensitive"] = expr.extras["case_insensitive"]
+                case_insensitive = expr.extras["case_insensitive"]
+                if isinstance(case_insensitive, str):
+                    case_insensitive = case_insensitive.lower() == "true"
+                query["regexp"][expr.key]["case_insensitive"] = case_insensitive
         return json.dumps({"query": query}, ensure_ascii=False)
 
     def matched(self, expr: Expression, data: SimpleDocument, **variables: Any) -> bool:
