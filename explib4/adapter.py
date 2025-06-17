@@ -251,25 +251,37 @@ class ElasticsearchAdapter(Adapter):
         elif isinstance(value, datetime):
             value = value.isoformat()
 
-        query = {}
+        # Initialize unified DSL template
+        dsl = {
+            "query": {
+                "bool": {
+                    "must": [],
+                    "must_not": [],
+                    "should": []
+                }
+            }
+        }
+
         time_zone = self._get_timezone(expr, **variables)
         time_zone_str = (
             f"{'+' if time_zone.utcoffset(datetime.now()).total_seconds() / 3600 >= 0 else '-'}{abs(int(time_zone.utcoffset(datetime.now()).total_seconds() / 3600)):02d}:00"
             if time_zone is not None else None)
 
-        if expr.operator in ("eq", "neq"):
+        if expr.operator == "eq":
             if not isinstance(value, list):
-                raise ValueError(f"{expr.operator} value must be a list after resolution: {value}")
+                raise ValueError(f"eq value must be a list after resolution: {value}")
             term_query = {expr.key: value}
-            if expr.operator == "eq":
-                query = {"terms": term_query}
-            else:
-                query = {"bool": {"must_not": {"terms": term_query}}}
+            dsl["query"]["bool"]["must"].append({"terms": term_query})
+        elif expr.operator == "neq":
+            if not isinstance(value, list):
+                raise ValueError(f"neq value must be a list after resolution: {value}")
+            term_query = {expr.key: value}
+            dsl["query"]["bool"]["must_not"].append({"terms": term_query})
         elif expr.operator in ("gt", "gte", "lt", "lte"):
             range_query = {expr.operator: value}
             if time_zone_str is not None:
                 range_query["time_zone"] = time_zone_str
-            query = {"range": {expr.key: range_query}}
+            dsl["query"]["bool"]["must"].append({"range": {expr.key: range_query}})
         elif expr.operator == "range":
             if not isinstance(value, str):
                 raise ValueError(f"range value must be str: {value}")
@@ -299,60 +311,52 @@ class ElasticsearchAdapter(Adapter):
             }
             if time_zone_str is not None:
                 range_query["time_zone"] = time_zone_str
-            query = {"range": {expr.key: range_query}}
+            dsl["query"]["bool"]["must"].append({"range": {expr.key: range_query}})
         elif expr.operator == "wildcard":
-            query = {"wildcard": {expr.key: {"value": value}}}
+            wildcard_query = {expr.key: {"value": value}}
             if expr.extras and "case_insensitive" in expr.extras:
                 case_insensitive = expr.extras["case_insensitive"]
                 if isinstance(case_insensitive, str):
                     case_insensitive = case_insensitive.lower() == "true"
-                query["wildcard"][expr.key]["case_insensitive"] = case_insensitive
+                wildcard_query[expr.key]["case_insensitive"] = case_insensitive
+            dsl["query"]["bool"]["must"].append({"wildcard": wildcard_query[expr.key]})
         elif expr.operator == "prefix":
-            query = {"prefix": {expr.key: {"value": value}}}
+            prefix_query = {expr.key: {"value": value}}
             if expr.extras and "case_insensitive" in expr.extras:
                 case_insensitive = expr.extras["case_insensitive"]
                 if isinstance(case_insensitive, str):
                     case_insensitive = case_insensitive.lower() == "true"
-                query["prefix"][expr.key]["case_insensitive"] = case_insensitive
+                prefix_query[expr.key]["case_insensitive"] = case_insensitive
+            dsl["query"]["bool"]["must"].append({"prefix": prefix_query[expr.key]})
         elif expr.operator == "re":
-            query = {"regexp": {expr.key: {"value": value}}}
+            regexp_query = {expr.key: {"value": value}}
             if expr.extras and "case_insensitive" in expr.extras:
                 case_insensitive = expr.extras["case_insensitive"]
                 if isinstance(case_insensitive, str):
                     case_insensitive = case_insensitive.lower() == "true"
-                query["regexp"][expr.key]["case_insensitive"] = case_insensitive
-        return json.dumps({"query": query}, ensure_ascii=False)
+                regexp_query[expr.key]["case_insensitive"] = case_insensitive
+            dsl["query"]["bool"]["must"].append({"regexp": regexp_query[expr.key]})
+
+        return json.dumps(dsl, ensure_ascii=False)
 
     def matched(self, expr: Expression, data: SimpleDocument, **variables: Any) -> bool:
-        """
-        用途: 判断单条 SimpleDocument 是否匹配表达式（本地模拟）。
-        """
         if not isinstance(data, SimpleDocument):
             raise ValueError(f"data must be SimpleDocument: {data}")
         python_adapter = PythonAdapter()
-        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if
-                                                                     not k.startswith("_")}
+        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if not k.startswith("_")}
         return python_adapter.matched(expr, data_dict, **variables)
 
     def matched_each(self, exprs: list[Expression], data: SimpleDocument, **variables: Any) -> Dict[str, bool]:
-        """
-        用途: 返回一组表达式的匹配结果字典。
-        """
         if not isinstance(data, SimpleDocument):
             raise ValueError(f"data must be SimpleDocument: {data}")
         python_adapter = PythonAdapter()
-        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if
-                                                                     not k.startswith("_")}
+        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if not k.startswith("_")}
         return python_adapter.matched_each(exprs, data_dict, **variables)
 
     def filter(self, expr: Expression, dataset: Iterable[SimpleDocument], **variables: Any) -> Iterator[SimpleDocument]:
-        """
-        用途: 从 SimpleDocument 数据集过滤匹配的记录（本地模拟）。
-        """
         python_adapter = PythonAdapter()
         for item in dataset:
-            data_dict = item.to_dict() if hasattr(item, "to_dict") else {k: getattr(item, k, None) for k in dir(item) if
-                                                                         not k.startswith("_")}
+            data_dict = item.to_dict() if hasattr(item, "to_dict") else {k: getattr(item, k, None) for k in dir(item) if not k.startswith("_")}
             if python_adapter.matched(expr, data_dict, **variables):
                 yield item
 
