@@ -74,13 +74,3 @@ class Expression:
 
         adapter_instance = adapter_factory(adapter)
         return adapter_instance.filter(self, dataset, **variables)
-
-    def filter(self, adapter: AdapterType, dataset: Any, **variables: Any) -> Iterator[Any]:
-        """
-        用途: 从数据集中过滤满足表达式的数据。
-        作用: 提供统一的数据过滤接口。
-        """
-        from explib4.adapter import adapter_factory
-
-        adapter_instance = adapter_factory(adapter)
-        return adapter_instance.filter(self, dataset, **variables)
