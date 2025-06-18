@@ -314,29 +314,29 @@ class ElasticsearchAdapter(Adapter):
                 range_query["time_zone"] = time_zone_str
             dsl["query"]["bool"]["must"].append({"range": {expr.key: range_query}})
         elif expr.operator == "wildcard":
-            wildcard_query = {expr.key: {"value": value}}
+            wildcard_query = {"value": value}
             if expr.extras and "case_insensitive" in expr.extras:
                 case_insensitive = expr.extras["case_insensitive"]
                 if isinstance(case_insensitive, str):
                     case_insensitive = case_insensitive.lower() == "true"
-                wildcard_query[expr.key]["case_insensitive"] = case_insensitive
-            dsl["query"]["bool"]["must"].append({"wildcard": wildcard_query[expr.key]})
+                wildcard_query["case_insensitive"] = case_insensitive
+            dsl["query"]["bool"]["must"].append({"wildcard": {expr.key: wildcard_query}})
         elif expr.operator == "prefix":
-            prefix_query = {expr.key: {"value": value}}
+            prefix_query = {"value": value}
             if expr.extras and "case_insensitive" in expr.extras:
                 case_insensitive = expr.extras["case_insensitive"]
                 if isinstance(case_insensitive, str):
                     case_insensitive = case_insensitive.lower() == "true"
-                prefix_query[expr.key]["case_insensitive"] = case_insensitive
-            dsl["query"]["bool"]["must"].append({"prefix": prefix_query[expr.key]})
+                prefix_query["case_insensitive"] = case_insensitive
+            dsl["query"]["bool"]["must"].append({"prefix": {expr.key: prefix_query}})
         elif expr.operator == "re":
-            regexp_query = {expr.key: {"value": value}}
+            regexp_query = {"value": value}
             if expr.extras and "case_insensitive" in expr.extras:
                 case_insensitive = expr.extras["case_insensitive"]
                 if isinstance(case_insensitive, str):
                     case_insensitive = case_insensitive.lower() == "true"
-                regexp_query[expr.key]["case_insensitive"] = case_insensitive
-            dsl["query"]["bool"]["must"].append({"regexp": regexp_query[expr.key]})
+                regexp_query["case_insensitive"] = case_insensitive
+            dsl["query"]["bool"]["must"].append({"regexp": {expr.key: regexp_query}})
 
         return json.dumps(dsl, ensure_ascii=False)
 
