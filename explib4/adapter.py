@@ -344,20 +344,23 @@ class ElasticsearchAdapter(Adapter):
         if not isinstance(data, SimpleDocument):
             raise ValueError(f"data must be SimpleDocument: {data}")
         python_adapter = PythonAdapter()
-        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if not k.startswith("_")}
+        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if
+                                                                     not k.startswith("_")}
         return python_adapter.matched(expr, data_dict, **variables)
 
     def matched_each(self, exprs: list[Expression], data: SimpleDocument, **variables: Any) -> Dict[str, bool]:
         if not isinstance(data, SimpleDocument):
             raise ValueError(f"data must be SimpleDocument: {data}")
         python_adapter = PythonAdapter()
-        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if not k.startswith("_")}
+        data_dict = data.to_dict() if hasattr(data, "to_dict") else {k: getattr(data, k, None) for k in dir(data) if
+                                                                     not k.startswith("_")}
         return python_adapter.matched_each(exprs, data_dict, **variables)
 
     def filter(self, expr: Expression, dataset: Iterable[SimpleDocument], **variables: Any) -> Iterator[SimpleDocument]:
         python_adapter = PythonAdapter()
         for item in dataset:
-            data_dict = item.to_dict() if hasattr(item, "to_dict") else {k: getattr(item, k, None) for k in dir(item) if not k.startswith("_")}
+            data_dict = item.to_dict() if hasattr(item, "to_dict") else {k: getattr(item, k, None) for k in dir(item) if
+                                                                         not k.startswith("_")}
             if python_adapter.matched(expr, data_dict, **variables):
                 yield item
 
