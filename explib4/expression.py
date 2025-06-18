@@ -2,8 +2,6 @@ import dataclasses
 import re
 from typing import Any, Dict, Iterator, List, Literal, Optional
 
-import datetime as dt
-
 OPERATORS = ["eq", "neq", "lt", "lte", "gt", "gte", "range", "wildcard", "re", "prefix"]
 AdapterType = Literal["es", "python"]
 
@@ -65,7 +63,7 @@ class Expression:
         adapter_instance = adapter_factory(adapter)
         return adapter_instance.matched_each(exprs, data, **variables)
 
-    def filter(self, adapter: AdapterType, dataset: Any, **variables: Any) -> Iterator[Any]:
+    def filter(self, adapter: AdapterType, dataset: Optional[Any] = None, **variables: Any) -> Iterator[Any]:
         """
         用途: 从数据集中过滤满足表达式的数据。
         作用: 提供统一的数据过滤接口。

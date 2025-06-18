@@ -13,6 +13,7 @@ OPERATORS = ["eq", "neq", "lt", "lte", "gt", "gte", "range", "wildcard", "re", "
 AdapterType = Literal["es", "python"]
 
 
+# 适配器抽象基类
 class Adapter(ABC):
     @abstractmethod
     def transform(self, expr: Expression, **variables: Any) -> Any:
@@ -155,14 +156,14 @@ class PythonAdapter(Adapter):
             elif op == "eq":
                 if isinstance(val, list):
                     return lambda data: self._get_nested_value(data, expr.key) in val
-                if case_insensitive is True and isinstance(val, str):
+                if case_insensitive is True and isinstance(val, bool):
                     return lambda data: isinstance((x := self._get_nested_value(data, expr.key)),
                                                    str) and x.lower() == val.lower()
                 return lambda data: self._get_nested_value(data, expr.key) == val
             elif op == "neq":
                 if isinstance(val, list):
                     return lambda data: self._get_nested_value(data, expr.key) not in val
-                if case_insensitive is True and isinstance(val, str):
+                if case_insensitive is True and isinstance(val, bool):
                     return lambda data: isinstance((x := self._get_nested_value(data, expr.key)),
                                                    str) and x.lower() != val.lower()
                 return lambda data: self._get_nested_value(data, expr.key) != val
