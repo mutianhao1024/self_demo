@@ -53,3 +53,5 @@ test_withdrawal.py：并发测试提现功能
 测试编程示例.py：测试并发编程
 
 upload_image.py：测试图片上传功能
+
+python_build_in_function.py：测试python内置函数
