@@ -154,18 +154,28 @@ class PythonAdapter(Adapter):
 
                 return dt_comparator
             elif op == "eq":
+                # 执行转换的时候，value入参需要时列表
                 if isinstance(val, list):
+                    if case_insensitive:
+                        return lambda data: any(
+                            str(self._get_nested_value(data, expr.key)).lower() == str(v).lower()
+                            for v in val
+                        )
                     return lambda data: self._get_nested_value(data, expr.key) in val
-                if case_insensitive is True and isinstance(val, bool):
-                    return lambda data: isinstance((x := self._get_nested_value(data, expr.key)),
-                                                   str) and x.lower() == val.lower()
+                if case_insensitive and isinstance(val, str):  # 修正为检查 str
+                    return lambda data: str(self._get_nested_value(data, expr.key)).lower() == str(val).lower()
                 return lambda data: self._get_nested_value(data, expr.key) == val
+
             elif op == "neq":
                 if isinstance(val, list):
+                    if case_insensitive:
+                        return lambda data: all(
+                            str(self._get_nested_value(data, expr.key)).lower() != str(v).lower()
+                            for v in val
+                        )
                     return lambda data: self._get_nested_value(data, expr.key) not in val
-                if case_insensitive is True and isinstance(val, bool):
-                    return lambda data: isinstance((x := self._get_nested_value(data, expr.key)),
-                                                   str) and x.lower() != val.lower()
+                if case_insensitive and isinstance(val, str):  # 修正为检查 str
+                    return lambda data: str(self._get_nested_value(data, expr.key)).lower() != str(val).lower()
                 return lambda data: self._get_nested_value(data, expr.key) != val
             elif op == "range":
                 if not isinstance(val, str):
