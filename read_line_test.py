@@ -21,8 +21,6 @@
 import string
 from collections import Counter
 
-from dns.resolver import NoMetaqueries
-
 
 ######################
 # 装饰器测试
