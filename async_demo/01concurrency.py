@@ -7,6 +7,7 @@ async def greet(name, delay):
     await asyncio.sleep(delay)
     return f"Hello, {name}!"
 
+
 # 这是同步执行
 # @async_timed
 # async def main():
@@ -33,6 +34,17 @@ async def main():
     # 不能创建完任务直接await，这样会导致同步执行
     # result1 = await asyncio.create_task(greet("xx", 1))
     # result2 = await asyncio.create_task(greet("yy", 2))
+
+
+# 用TaskGroup方式并发运行 3.11版本新增的功能
+# @async_timed
+# async def main1():
+#     async with asyncio.TaskGroup() as tg:
+#         task1 = tg.create_task(greet("xx", 1))
+#         task2 = tg.create_task(greet("yy", 2))
+#     print(task1.result())
+#     print(task2.result())
+
 
 if __name__ == '__main__':
     asyncio.run(main())
