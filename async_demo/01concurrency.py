@@ -57,5 +57,14 @@ async def main2():
     print(result)
 
 
+# as_completed：与asyncio.gather()不同的是：asyncio.as_completed()每执行完一个协程就会返回
+@async_timed
+async def main3():
+    aws = [greet("xx", 1), greet("yy", 3), greet("zz", 2)]
+    for coro in asyncio.as_completed(aws):
+        result = await coro
+        print(result)
+
+
 if __name__ == '__main__':
-    asyncio.run(main2())
+    asyncio.run(main3())
