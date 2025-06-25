@@ -45,6 +45,17 @@ async def main():
 #     print(task1.result())
 #     print(task2.result())
 
+# gather 方式并发运行
+@async_timed
+async def main2():
+    result = await asyncio.gather(
+        greet("xx", 1),
+        greet("yy", 3),
+        greet("zz", 2),
+        return_exceptions=True  # 返回异常，程序不会崩掉
+    )
+    print(result)
+
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    asyncio.run(main2())
