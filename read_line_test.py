@@ -595,3 +595,10 @@ def foo():
 
 foo()
 print(sys.version)
+
+url = "/ui/search/general/display"
+name = url.split('/')[2:-1]
+print(name)  # ['search', 'general']
+# [start, end] 不包含下标为end的数据
+slice_list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+print(slice_list[0:5])  # [1, 2, 3, 4, 5]
