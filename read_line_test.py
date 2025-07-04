@@ -602,3 +602,8 @@ print(name)  # ['search', 'general']
 # [start, end] 不包含下标为end的数据
 slice_list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 print(slice_list[0:5])  # [1, 2, 3, 4, 5]
+
+import json
+
+content = "{\"data_field\": {\"db_url\": {\"type\": \"string\", \"verbose_name\": {\"zh\": \"数据库连接URL\", \"en\": \"DB url\"}, \"required\": true, \"allow_null\": false}, \"db_driver_class_name\": {\"type\": \"string\", \"verbose_name\": {\"zh\": \"数据库驱动程序类名\", \"en\": \"DB driver class name\"}, \"required\": true, \"allow_null\": false}, \"db_user\": {\"type\": \"string\", \"verbose_name\": {\"zh\": \"账号\", \"en\": \"User\"}, \"required\": true, \"allow_null\": false}, \"db_password\": {\"type\": \"password\", \"verbose_name\": {\"zh\": \"密码\", \"en\": \"Password\"}, \"required\": true, \"allow_null\": false}, \"sql\": {\"type\": \"string\", \"verbose_name\": {\"zh\": \"查询SQL\", \"en\": \"SQL\"}, \"required\": true, \"allow_null\": false}}}"
+print(json.loads(content))  # 字符串转换为python字典
