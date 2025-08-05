@@ -3,8 +3,8 @@ from celery import Celery
 # Celery 配置
 celery = Celery(
     'tasks',
-    broker='redis://192.168.16.128:6379/0',
-    backend='redis://192.168.16.128:6379/0'
+    broker='redis_cache://192.168.16.128:6379/0',
+    backend='redis_cache://192.168.16.128:6379/0'
 )
 
 # 任务可靠性设置
