@@ -4,34 +4,32 @@ from manager import CacheManager
 def main():
     manager = CacheManager()
 
-    print("创建缓存实例 mycache1（最多 3 个条目）")
-    cache = manager.create_or_get_instance("mycache1", maxsize=3)
+    print("创建缓存实例 user_cache（最多 3 个条目）")
+    cache = manager.create_or_get_instance("user_cache", maxsize=3)
 
-    print("添加缓存：a, b, c")
-    cache["a"] = "apple"
-    cache["b"] = "banana"
-    cache["c"] = "cherry"
+    # 缓存 dict/json 数据
+    user1 = {"id": 1, "name": "Alice", "roles": ["admin", "editor"]}
+    user2 = {"id": 2, "name": "Bob", "roles": ["viewer"]}
+    user3 = {"id": 3, "name": "Charlie", "roles": ["editor"]}
+    user4 = {"id": 4, "name": "David", "roles": ["admin"]}
 
-    print("缓存内容:", list(cache.items()))
+    cache["user:1"] = user1
+    cache["user:2"] = user2
+    cache["user:3"] = user3
 
-    print("添加一个超限值（d=durian）")
-    cache["d"] = "durian"
+    print("初始缓存内容:")
+    for k, v in cache.items():
+        print(k, "=>", v)
 
-    print("缓存内容:", list(cache.items()))
+    print("\n添加 user:4（超出限制触发 LRU）")
+    cache["user:4"] = user4
 
-    print("读取值：", cache["b"])  # -> banana
-    print("键 a 是否存在：", "a" in cache)  # -> False
-    print("缓存大小：", len(cache))  # -> 3
-    #
-    # print("清空缓存")
-    # cache.clear()
-    # print("缓存大小：", len(cache))  # -> 0
+    print("当前缓存内容:")
+    for k, v in cache.items():
+        print(k, "=>", v)
 
-    print("实例列表：", manager.list_instances())
-
-    # print("删除实例 mycache1")
-    # manager.delete_instance("mycache1")
-    # print("删除后实例列表：", manager.list_instances())
+    print("\n读取 user:2：", cache["user:2"])
+    print("user:1 是否还存在：", "user:1" in cache)  # 应该是 False
 
 
 if __name__ == "__main__":

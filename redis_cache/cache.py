@@ -1,5 +1,5 @@
 import redis
-from collections import OrderedDict
+import json
 
 
 class RedisDictCache:
@@ -18,11 +18,11 @@ class RedisDictCache:
         if val is None:
             raise KeyError(key)
         self._touch_key(key)
-        return val.decode()
+        return json.loads(val)  # ← 反序列化成 dict 或原始类型
 
     def __setitem__(self, key, value):
         redis_key = self._redis_key(key)
-        self.redis.set(redis_key, value)
+        self.redis.set(redis_key, json.dumps(value))  # ← 序列化成字符串
         self._touch_key(key)
         self._ensure_maxsize()
 
@@ -44,7 +44,9 @@ class RedisDictCache:
         self.redis.delete(self.lru_key)
 
     def _touch_key(self, key):
+        # 从LRU列表中移除指定的key（0表示移除所有匹配的元素）
         self.redis.lrem(self.lru_key, 0, key)
+        # 将key重新添加到LRU列表的末尾
         self.redis.rpush(self.lru_key, key)
 
     def _ensure_maxsize(self):
