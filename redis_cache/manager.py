@@ -1,5 +1,6 @@
 import redis
-from cache import RedisCache
+
+from redis_cache.cache import RedisCache
 
 # 存储所有缓存实例名的 Redis 集合 key
 REDIS_INSTANCE_SET_KEY = "cache:instances"
