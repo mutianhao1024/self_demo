@@ -45,23 +45,23 @@ def main():
     # for k, v in cache.items():
     #     print(k, "=>", v)
 
-    # 查看缓存内容
-    print("缓存的键：")
-    for key in cache.keys():
-        print(key)
-    print("缓存的值：")
-    for value in cache.values():
-        print(value)
+    # # 查看缓存内容
+    # print("缓存的键：")
+    # for key in cache.keys():
+    #     print(key)
+    # print("缓存的值：")
+    # for value in cache.values():
+    #     print(value)
 
-    # 删除指定缓存内容
-    del cache["Bob"]
-    print("删除Bob后缓存内容")
-    for k, v in cache.items():
-        print(k, "=>", v)
+    # # 删除指定缓存内容
+    # del cache["Bob"]
+    # print("删除Bob后缓存内容")
+    # for k, v in cache.items():
+    #     print(k, "=>", v)
 
-    # 删除实例
-    manager.delete_instance("mycache")
-    print("当前缓存实例列表：", manager.list_instances())
+    # # 删除实例
+    # manager.delete_instance("mycache")
+    # print("当前缓存实例列表：", manager.list_instances())
 
 
 if __name__ == "__main__":
