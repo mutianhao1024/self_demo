@@ -45,7 +45,7 @@ class RedisCache:
         :param value: 可 JSON 序列化的 Python 对象
         """
         redis_key = self._redis_key(key)
-        self.redis.set(redis_key, json.dumps(value))
+        self.redis.set(redis_key, json.dumps(value))  # 序列化成字符串
         self._touch_key(key)  # 更新 LRU 顺序
         self._ensure_maxsize()  # 检查并执行 LRU 淘汰
 
