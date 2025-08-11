@@ -21,19 +21,47 @@ def main():
     for k, v in cache.items():
         print(k, "=>", v)
 
-    print("\n添加 user:4（超出限制触发 LRU）")
+    print("\n添加 David（超出限制触发 LRU）")
     cache["David"] = user4
 
     print("当前缓存内容:")
     for k, v in cache.items():
         print(k, "=>", v)
 
-    print("\n读取 user:2：", cache["Bob"])
-    print("user:1 是否还存在：", "user:1" in cache)  # 应该是 False
+    print("\n读取 Bob：", cache["Bob"])
+    print("Alice 是否还存在：", "Alice" in cache)  # False
 
-    # print("删除缓存实例")
-    # manager.delete_instance("mycache1")
-    # print("当前缓存实例列表：", manager.list_instances())
+    print(f"user_cache缓存长度：{len(cache)}")
+
+    print("Bob是否在user_cache中：", "Bob" in cache)
+
+    # # clear()缓存数据
+    # print("user_cache缓存内容")
+    # for k, v in cache.items():
+    #     print(k, "=>", v)
+    # cache.clear()
+    # print("user_cache缓存已清空")
+    # print("user_cache缓存内容")
+    # for k, v in cache.items():
+    #     print(k, "=>", v)
+
+    # 查看缓存内容
+    print("缓存的键：")
+    for key in cache.keys():
+        print(key)
+    print("缓存的值：")
+    for value in cache.values():
+        print(value)
+
+    # 删除指定缓存内容
+    del cache["Bob"]
+    print("删除Bob后缓存内容")
+    for k, v in cache.items():
+        print(k, "=>", v)
+
+    # 删除实例
+    manager.delete_instance("mycache")
+    print("当前缓存实例列表：", manager.list_instances())
 
 
 if __name__ == "__main__":
