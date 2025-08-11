@@ -35,7 +35,8 @@ class RedisDictCache:
         return self.redis.exists(self._redis_key(key)) == 1
 
     def __len__(self):
-        return len(list(self.redis.scan_iter(f"{self.name}:data:*")))
+        # return len(list(self.redis.scan_iter(f"{self.name}:data:*")))
+        return self.redis.llen(self.lru_key)
 
     def clear(self):
         keys = list(self.redis.scan_iter(f"{self.name}:data:*"))
@@ -50,11 +51,12 @@ class RedisDictCache:
         self.redis.rpush(self.lru_key, key)
 
     def _ensure_maxsize(self):
-        if self.maxsize is not None:
-            while self.redis.llen(self.lru_key) > self.maxsize:
-                oldest = self.redis.lpop(self.lru_key)
-                if oldest:
-                    self.redis.delete(self._redis_key(oldest.decode()))
+        if not self.maxsize or self.maxsize <= 0:
+            return
+        while self.redis.llen(self.lru_key) > self.maxsize:
+            oldest = self.redis.lpop(self.lru_key)
+            if oldest:
+                self.redis.delete(self._redis_key(oldest.decode()))
 
     def keys(self):
         for key in self.redis.lrange(self.lru_key, 0, -1):

@@ -31,6 +31,10 @@ def main():
     print("\n读取 user:2：", cache["user:2"])
     print("user:1 是否还存在：", "user:1" in cache)  # 应该是 False
 
+    # print("删除缓存实例")
+    # manager.delete_instance("mycache1")
+    # print("当前缓存实例列表：", manager.list_instances())
+
 
 if __name__ == "__main__":
     main()
