@@ -43,3 +43,10 @@ build/
 *.png
 *.jpg
 *.jpeg
+
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls

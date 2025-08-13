@@ -34,8 +34,22 @@ def convert(file_path: str, pdf_path: str = None):
 
     elif suffix in EXCEL_SUFFIXES:
         app = win32.Dispatch("Excel.Application")
+        app.Visible = False  # 不弹窗
         wb = app.Workbooks.Open(str(file_path))
+        ws = wb.ActiveSheet  # 也可 wb.Worksheets('Sheet1') 指定
+        page = ws.PageSetup
+        # 1. 纸张方向
+        page.Orientation = 2  # 2 = xlLandscape (横向)
+        # 2. 将所有列缩放成 1 页宽，行高不限
+        page.FitToPagesWide = 1
+        page.FitToPagesTall = False  # False 表示不限制高度
+        # 3. 让缩放生效（必须同时把 Zoom 设成 False）
+        page.Zoom = False
+        # 可选：页边距
+        # page.LeftMargin = page.RightMargin = app.InchesToPoints(0.2)
+
         wb.ExportAsFixedFormat(0, str(pdf_path))  # 0 = xlTypePDF
+
         wb.Close(False)
         app.Quit()
     else:
