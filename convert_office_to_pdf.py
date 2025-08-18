@@ -1,6 +1,9 @@
 import os
 import win32com.client as win32
 from pathlib import Path
+import logging
+import sys
+from datetime import datetime
 
 """
 word,excel转为ppt。
@@ -9,56 +12,82 @@ word,excel转为ppt。
 
 使用方法：python convert_office_to_pdf.py MDM_user.xlsx  宠物视频行业合作企业.xlsx
 """
-# 支持的后缀
+# -------------------- 日志配置 --------------------
+LOG_FILE = Path(__file__).with_name("convert.log")
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    handlers=[
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),
+        logging.StreamHandler(sys.stdout)  # 控制台也输出
+    ]
+)
+logger = logging.getLogger("office2pdf")
+
+# -------------------- 业务常量 --------------------
 WORD_SUFFIXES = {".doc", ".docx", ".docm", ".dotx", ".dotm"}
 EXCEL_SUFFIXES = {".xls", ".xlsx", ".xlsm", ".xlsb", ".xltx", ".xltm"}
 
 
-def convert(file_path: str, pdf_path: str = None):
+# -------------------- 转换函数 --------------------
+def convert(file_path: str, pdf_path: str = None) -> bool:
+    """
+    转换成功返回 True，失败返回 False
+    """
     file_path = Path(file_path).resolve()
     if pdf_path is None:
         pdf_path = file_path.with_suffix(".pdf")
+    else:
+        pdf_path = Path(pdf_path)
 
     suffix = file_path.suffix.lower()
 
-    if suffix in WORD_SUFFIXES:
-        app = win32.Dispatch("Word.Application")
-        doc = app.Documents.Open(str(file_path))
-        doc.ExportAsFixedFormat(OutputFileName=str(pdf_path),
-                                ExportFormat=17,  # wdExportFormatPDF
-                                OpenAfterExport=False,
-                                OptimizeFor=0,
-                                CreateBookmarks=1)
-        doc.Close(False)
-        app.Quit()
+    try:
+        if suffix in WORD_SUFFIXES:
+            app = win32.Dispatch("Word.Application")
+            app.Visible = False
+            doc = app.Documents.Open(str(file_path))
+            doc.ExportAsFixedFormat(
+                OutputFileName=str(pdf_path),
+                ExportFormat=17,  # wdExportFormatPDF
+                OpenAfterExport=False,
+                OptimizeFor=0,
+                CreateBookmarks=1
+            )
+            doc.Close(False)
+            app.Quit()
 
-    elif suffix in EXCEL_SUFFIXES:
-        app = win32.Dispatch("Excel.Application")
-        app.Visible = False  # 不弹窗
-        wb = app.Workbooks.Open(str(file_path))
-        ws = wb.ActiveSheet  # 也可 wb.Worksheets('Sheet1') 指定
-        page = ws.PageSetup
-        # 1. 纸张方向
-        page.Orientation = 2  # 2 = xlLandscape (横向)
-        # 2. 将所有列缩放成 1 页宽，行高不限
-        page.FitToPagesWide = 1
-        page.FitToPagesTall = False  # False 表示不限制高度
-        # 3. 让缩放生效（必须同时把 Zoom 设成 False）
-        page.Zoom = False
-        # 可选：页边距
-        # page.LeftMargin = page.RightMargin = app.InchesToPoints(0.2)
+        elif suffix in EXCEL_SUFFIXES:
+            app = win32.Dispatch("Excel.Application")
+            app.Visible = False # 不弹窗
+            wb = app.Workbooks.Open(str(file_path))
+            ps = wb.ActiveSheet.PageSetup
+            ps.Orientation = 2  # xlLandscape
+            ps.FitToPagesWide = 1
+            ps.FitToPagesTall = False
+            ps.Zoom = False
+            wb.ExportAsFixedFormat(0, str(pdf_path))  # xlTypePDF
+            wb.Close(False)
+            app.Quit()
 
-        wb.ExportAsFixedFormat(0, str(pdf_path))  # 0 = xlTypePDF
+        else:
+            raise ValueError(f"不支持的文件格式：{suffix}")
 
-        wb.Close(False)
-        app.Quit()
-    else:
-        raise ValueError("不支持的文件格式")
+        logger.info(f"成功: {file_path} -> {pdf_path}")
+        return True
+
+    except Exception as e:
+        logger.error(f"失败: {file_path} -> 原因: {e}")
+        return False
 
 
+# -------------------- CLI --------------------
 if __name__ == "__main__":
-    import sys
+    if len(sys.argv) < 2:
+        logger.warning("用法: python convert_office_to_pdf.py <file1> [file2 ...]")
+        sys.exit(0)
 
     for src in sys.argv[1:]:
         convert(src)
-        print(f"✅ {src} → {Path(src).with_suffix('.pdf')}")
