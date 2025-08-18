@@ -1,5 +1,6 @@
 import os
 import win32com.client as win32
+from PIL import Image
 from pathlib import Path
 import logging
 import sys
@@ -29,6 +30,7 @@ logger = logging.getLogger("office2pdf")
 # -------------------- 业务常量 --------------------
 WORD_SUFFIXES = {".doc", ".docx", ".docm", ".dotx", ".dotm"}
 EXCEL_SUFFIXES = {".xls", ".xlsx", ".xlsm", ".xlsb", ".xltx", ".xltm"}
+IMG_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".tif"}
 
 
 # -------------------- 转换函数 --------------------
@@ -71,6 +73,9 @@ def convert(file_path: str, pdf_path: str = None) -> bool:
             wb.ExportAsFixedFormat(0, str(pdf_path))  # xlTypePDF
             wb.Close(False)
             app.Quit()
+        elif suffix in IMG_SUFFIXES:
+            img = Image.open(file_path).convert("RGB")  # 统一 RGB
+            img.save(pdf_path, "PDF", resolution=100.0)
 
         else:
             raise ValueError(f"不支持的文件格式：{suffix}")
