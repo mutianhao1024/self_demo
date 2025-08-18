@@ -4,6 +4,8 @@ from redis_cache.cache import RedisCache
 
 # 存储所有缓存实例名的 Redis 集合 key
 REDIS_INSTANCE_SET_KEY = "cache:instances"
+# REDIS_URL="redis://192.168.44.128:6379/0"
+REDIS_URL="redis://localhost:6379/0"
 
 
 class CacheManager:
@@ -12,7 +14,7 @@ class CacheManager:
     用于统一管理多个 RedisDictCache 实例（即不同命名空间的缓存）
     """
 
-    def __init__(self, redis_url="redis://localhost:6379/0"):
+    def __init__(self, redis_url=REDIS_URL):
         # 创建 Redis 客户端
         self.redis = redis.from_url(redis_url)
         # 本地实例缓存（避免重复创建）
